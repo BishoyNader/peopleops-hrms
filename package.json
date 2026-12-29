@@ -1,0 +1,31 @@
+{
+  "dependencies": {
+    "next": "15.5.9",
+    "react": "19.1.0",
+    "react-dom": "19.1.0"
+  },
+  "description": "PeopleOps \u2014 a modern, Arabic/English-ready HRMS showcase for SMB and MENA teams",
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "15.5.9",
+    "typescript": "^5.7.0",
+    "@eslint/eslintrc": "^3.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "name": "peopleops-hrms",
+  "private": true,
+  "scripts": {
+    "build": "next build",
+    "dev": "next dev",
+    "lint": "eslint .",
+    "start": "next start",
+    "test": "node --test tests/*.test.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "version": "1.0.0"
+}
