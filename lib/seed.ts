@@ -5,7 +5,7 @@ const emp = (id: string, name: string, role: string, dept: string, manager: stri
   id, name, role, dept, manager, salary, allowances: Math.round(salary * .12), overtime: 0, bonus: 0, deductions: 0,
   email: name.toLowerCase().replaceAll(" ", ".") + "@novatech.example", phone: "+20 100 000 " + id.slice(-4),
   iban: "EG" + id.slice(-3).padStart(27, "0"), previousSalary: salary,
-  status, location, type, joined: "2023-03-12", leaveBalance: 14, performance: 4.2,
+  status, location, type, joined: "2023-03-12", leaveBalance: 14, performance: 4.2, country: location === "Riyadh" ? "Saudi Arabia" : location === "Dubai" ? "UAE" : "Egypt", contractEnd: "2027-03-11", probationEnd: status === "Probation" ? "2027-02-15" : "2023-06-11", lastRaise: "2025-04-01", monthsSinceRaise: 20, absenceDays: 2, skills: ["Communication", "Teamwork"],
 });
 
 export function seedDB(company = "NovaTech", scale = 1): DB {
@@ -27,6 +27,9 @@ export function seedDB(company = "NovaTech", scale = 1): DB {
   employees[3].bonus = 400; employees[3].iban = ""; // demo: missing-bank check
   employees[10].bonus = 650; employees[10].overtime = Math.round(employees[10].salary * 0.24); // demo: overtime-spike check
   employees[9].deductions = Math.round(employees[9].salary * 1.08); // demo: negative-net check
+  employees[2].absenceDays = 6; employees[2].skills = ["React", "TypeScript", "Design systems"];
+  employees[3].skills = ["Node.js", "APIs", "PostgreSQL"]; employees[10].absenceDays = 5; employees[10].monthsSinceRaise = 24;
+  employees[11].joined = "2026-11-16"; employees[11].absenceDays = 1; employees[11].monthsSinceRaise = 0;
   return {
     employees,
     departments: [
@@ -129,13 +132,69 @@ export function seedDB(company = "NovaTech", scale = 1): DB {
       { id: "ANN-3", title: "Engineering demo day — Friday", audience: "Engineering", date: "2026-12-23", author: "Omar Adel" },
     ],
     documents: [
-      { id: "DOC-1", title: "Employee Handbook 2026", category: "Policy", version: "v3.2", updated: "2026-12-01", visibility: "All" },
+      { id: "DOC-1", title: "Employee Handbook 2026", category: "Policy", version: "v3.2", updated: "2026-12-01", visibility: "All", owner: "People", status: "Published", signature: "Acknowledged", content: "Working hours, leave, conduct, hybrid work and escalation paths." },
       { id: "DOC-2", title: "Hybrid Work Policy", category: "Policy", version: "v1.4", updated: "2026-12-24", visibility: "All" },
       { id: "DOC-3", title: "Payroll Calendar 2027", category: "Finance", version: "v1.0", updated: "2026-12-15", visibility: "Managers" },
       { id: "DOC-4", title: "Code of Conduct", category: "Compliance", version: "v2.1", updated: "2026-11-20", visibility: "All" },
-      { id: "DOC-5", title: "Passport — Karim Samy", category: "Employee document", version: "—", updated: "2026-12-10", visibility: "HR only", employee: "Karim Samy", expiryDate: "2027-01-18" },
-      { id: "DOC-6", title: "Work permit — Tarek Aziz", category: "Employee document", version: "—", updated: "2026-12-12", visibility: "HR only", employee: "Tarek Aziz", expiryDate: "2027-02-08" },
+      { id: "DOC-5", title: "Passport — Karim Samy", category: "Employee document", version: "—", updated: "2026-12-10", visibility: "HR only", employee: "Karim Samy", expiryDate: "2027-01-18", owner: "People", status: "Renewal due", signature: "Verified", content: "Passport copy for travel and payroll identity verification." },
+      { id: "DOC-6", title: "Work permit — Tarek Aziz", category: "Employee document", version: "—", updated: "2026-12-12", visibility: "HR only", employee: "Tarek Aziz", expiryDate: "2027-02-08", owner: "People", status: "Renewal due", signature: "Verified", content: "Saudi work permit and iqama renewal evidence." },
       { id: "DOC-7", title: "Professional certificate — Dina Khalil", category: "Employee document", version: "—", updated: "2026-12-15", visibility: "HR only", employee: "Dina Khalil", expiryDate: "2027-03-01" },
+    ],
+
+    employeeEvents: [
+      { id: "EV-1", employee: "Sara Nabil", date: "2025-04-01", type: "Compensation", title: "Salary increase approved", detail: "Annual review cycle · Finance approved" },
+      { id: "EV-2", employee: "Sara Nabil", date: "2026-09-14", type: "Promotion", title: "Promoted to Senior Frontend Engineer", detail: "Engineering ladder · Omar Adel" },
+      { id: "EV-3", employee: "Rana Wael", date: "2026-11-16", type: "Joined", title: "Joined Customer Success", detail: "Probation ends 2027-02-15" },
+      { id: "EV-4", employee: "Tarek Aziz", date: "2026-12-12", type: "Document", title: "Saudi work permit verified", detail: "Renewal due 2027-02-08" },
+    ],
+    attendanceEvents: [
+      { id: "AE-1", employee: "Sara Nabil", method: "QR + geofence", location: "Cairo HQ", distanceMeters: 42, insideGeofence: true, device: "iPhone 15", deviceTrust: "Trusted", time: "08:52", offline: false },
+      { id: "AE-2", employee: "Karim Samy", method: "GPS", location: "Cairo HQ", distanceMeters: 940, insideGeofence: false, device: "Pixel 8", deviceTrust: "New device", time: "09:24", offline: false },
+      { id: "AE-3", employee: "Hana Mostafa", method: "Passkey + GPS", location: "Alexandria remote hub", distanceMeters: 65, insideGeofence: true, device: "MacBook Air", deviceTrust: "Trusted", time: "09:01", offline: true },
+      { id: "AE-4", employee: "Rana Wael", method: "QR", location: "Cairo HQ", distanceMeters: 18, insideGeofence: true, device: "Shared tablet", deviceTrust: "Shared", sharedDevice: true, time: "08:58", offline: false },
+    ],
+    mobileDevices: [
+      { id: "MD-1", employee: "Sara Nabil", device: "iPhone 15", auth: "Face ID passkey", status: "Trusted", lastSeen: "Today 08:52" },
+      { id: "MD-2", employee: "Karim Samy", device: "Pixel 8", auth: "Fingerprint passkey", status: "New device", lastSeen: "Today 09:24" },
+    ],
+    offlineQueue: [
+      { id: "OFF-1", employee: "Sara Nabil", action: "Expense receipt photo", created: "2026-12-30 08:40", status: "Queued" },
+    ],
+    complianceItems: [
+      { id: "CMP-1", title: "Renew Karim Samy passport copy", country: "Egypt", category: "Employee document", employee: "Karim Samy", owner: "Mona Fathy", due: "2027-01-18", status: "Open", action: "Request renewed copy and verify identity" },
+      { id: "CMP-2", title: "Rana Wael probation decision", country: "Egypt", category: "Probation", employee: "Rana Wael", owner: "Tarek Aziz", due: "2027-02-15", status: "Open", action: "Manager review + HR confirmation letter" },
+      { id: "CMP-3", title: "Tarek Aziz iqama / work permit renewal", country: "Saudi Arabia", category: "Work authorization", employee: "Tarek Aziz", owner: "Mona Fathy", due: "2027-02-08", status: "Open", action: "Start Muqeem renewal and confirm fees" },
+      { id: "CMP-4", title: "Egypt social insurance monthly filing", country: "Egypt", category: "Government filing", employee: "Company", owner: "Ahmed Zaki", due: "2027-01-15", status: "Open", action: "Reconcile payroll joiners/leavers before filing" },
+      { id: "CMP-5", title: "KSA WPS payroll file check", country: "Saudi Arabia", category: "Payroll", employee: "Riyadh team", owner: "Ahmed Zaki", due: "2027-01-28", status: "Open", action: "Validate IBANs and salary file before bank upload" },
+      { id: "CMP-6", title: "Annual contracts renewal review", country: "Egypt", category: "Contract", employee: "Engineering", owner: "Mona Fathy", due: "2027-03-11", status: "Scheduled", action: "Review renewals, notice periods and salary bands" },
+    ],
+    shiftSwaps: [
+      { id: "SWAP-1", employee: "Sara Nabil", shift: "Support · Thu 12:00–20:00", date: "2027-01-07", location: "Cairo", reason: "Family commitment", status: "Open", candidate: "" },
+      { id: "SWAP-2", employee: "Rana Wael", shift: "Day · Sun 09:00–17:00", date: "2027-01-10", location: "Cairo", reason: "University exam", status: "Manager review", candidate: "Dina Khalil" },
+    ],
+    onboardingJourneys: [
+      { id: "ONB-1", employee: "Rana Wael", role: "Customer Success Specialist", buddy: "Dina Khalil", start: "2026-11-16", status: "In progress", tasks: [
+        { label: "Contract and bank details", owner: "HR", day: 1, done: true }, { label: "Laptop, email and CRM access", owner: "IT", day: 1, done: true },
+        { label: "Buddy intro and team tour", owner: "Manager", day: 2, done: true }, { label: "Product training path", owner: "Learning", day: 7, done: true },
+        { label: "First customer calls shadowed", owner: "Manager", day: 14, done: false }, { label: "30-day goals and probation check-in", owner: "Manager", day: 30, done: false },
+      ] },
+      { id: "ONB-2", employee: "Salma Reda", role: "Senior React Engineer", buddy: "Sara Nabil", start: "2027-01-12", status: "Not started", tasks: [
+        { label: "Offer and documents", owner: "HR", day: -7, done: true }, { label: "Laptop and GitHub/Slack access", owner: "IT", day: 1, done: false },
+        { label: "Architecture walkthrough", owner: "Manager", day: 3, done: false }, { label: "First ticket with buddy review", owner: "Buddy", day: 7, done: false },
+        { label: "30-day impact review", owner: "Manager", day: 30, done: false },
+      ] },
+    ],
+    pulseResponses: [
+      ...Array.from({ length: 6 }, (_, i) => ({ id: `PULSE-ENG-${i + 1}`, dept: "Engineering", energy: [4,4,3,5,4,3][i], belonging: [5,4,4,5,4,4][i], workload: [3,4,4,2,3,5][i], managerSupport: [5,4,4,5,3,4][i] })),
+      ...Array.from({ length: 5 }, (_, i) => ({ id: `PULSE-PPL-${i + 1}`, dept: "People", energy: [5,4,4,3,4][i], belonging: [5,5,4,4,4][i], workload: [2,3,3,4,3][i], managerSupport: [5,5,4,4,5][i] })),
+      { id: "PULSE-SALES-1", dept: "Sales", energy: 2, belonging: 3, workload: 5, managerSupport: 3 },
+      { id: "PULSE-SALES-2", dept: "Sales", energy: 3, belonging: 3, workload: 4, managerSupport: 3 },
+    ],
+    vaultDocuments: [
+      { id: "VAULT-1", title: "عقد عمل — Sara Nabil", category: "Contract", employee: "Sara Nabil", owner: "People", visibility: "HR only", status: "Signed", signature: "E-signed", updated: "2025-04-01", expiryDate: "2027-03-11", content: "Employment contract, probation, salary, confidentiality and notice period." },
+      { id: "VAULT-2", title: "HR letter — salary certificate", category: "HR letter", employee: "Sara Nabil", owner: "People", visibility: "Employee + HR", status: "Ready", signature: "Company stamp", updated: "2026-12-28", expiryDate: "2027-01-28", content: "Salary certificate for bank use, generated from payroll record." },
+      { id: "VAULT-3", title: "Saudi work permit — Tarek Aziz", category: "Work authorization", employee: "Tarek Aziz", owner: "People", visibility: "HR only", status: "Renewal due", signature: "Verified", updated: "2026-12-12", expiryDate: "2027-02-08", content: "Iqama and work permit renewal evidence for Saudi Arabia." },
+      { id: "VAULT-4", title: "Employee Handbook acknowledgment", category: "Policy", employee: "All employees", owner: "People", visibility: "All", status: "Pending signatures", signature: "9/12 acknowledged", updated: "2026-12-01", expiryDate: "", content: "Handbook acknowledgment and code of conduct acceptance." },
     ],
     audit: [
       { id: "AUD-1", actor: "Mona Fathy", action: "Approved leave LV-2", time: "2026-12-29 09:14" },

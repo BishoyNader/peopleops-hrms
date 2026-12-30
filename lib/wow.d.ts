@@ -1,0 +1,12 @@
+export declare function daysUntil(date: string, now?: Date): number;
+export declare function simulatePayroll(employee: Record<string, any>, settings?: Record<string, any>, changes?: Record<string, any>): Record<string, any>;
+export declare function geofenceCheck(distanceMeters: number, radiusMeters?: number): Record<string, any>;
+export declare function attendanceAnomalies(attendance?: Record<string, any>[], employees?: Record<string, any>[], events?: Record<string, any>[]): Record<string, any>[];
+export declare function complianceCalendar(items?: Record<string, any>[], now?: Date): Record<string, any>[];
+export declare function shiftSwapMatches(request: Record<string, any>, employees?: Record<string, any>[], attendance?: Record<string, any>[]): Record<string, any>[];
+export declare function onboardingProgress(journey: Record<string, any>): Record<string, any>;
+export declare function pulseSummary(responses?: Record<string, any>[], minimumGroup?: number): Record<string, any>;
+export declare function retentionSignals(employee: Record<string, any>, context?: Record<string, any>): Record<string, any>;
+export declare function searchDocuments(documents?: Record<string, any>[], query?: string): Record<string, any>[];
+export declare function employeeTimeline(employee: Record<string, any>, db?: Record<string, any>): Record<string, any>[];
+export declare function syncOfflineQueue(queue?: Record<string, any>[], online?: boolean): Record<string, any>;

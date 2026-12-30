@@ -13,6 +13,21 @@ PeopleOps should not compete only on having the same module list as ZenHR, Bambo
 | **Policy-to-Workflow** | Paste/select Arabic or English policy text; deterministic extraction drafts approvers, notice days, second-approval threshold, SLA, escalation, probation, overtime multiplier and remote days. Rules are editable and previewed as a five-step workflow before saving to demo documents. | Extraction is a draft for HR review, not legal interpretation. Production activation needs versioning, effective dates, approval-chain simulation and legal/HR sign-off. |
 | **Manager Morning Brief** | Prioritized daily queue across pending leave/expenses, high-priority helpdesk, expiring documents, attendance exceptions/missing records, offer follow-ups and lifecycle work, with deep links into modules. | Demo priorities are transparent rules. Production can personalize by manager/team, working calendar, SLA age and notification preferences. |
 
+## Wow bundle added 30 December 2026
+
+| Feature | What works now | Honest boundary |
+|---|---|---|
+| **Employee Mobile PWA** | Installable manifest/service worker, Face ID/fingerprint/passkey simulator, employee home with leave/payslip/documents/Copilot, QR/GPS clock-in, online/offline toggle and offline queue sync. | Biometric unlock is simulated. Production needs WebAuthn/passkey enrollment, push notifications, device revocation and server-side sync/idempotency. |
+| **Smart Attendance** | Punch feed with method/location/distance/device trust; anomaly detection for late, missing records/check-out, outside geofence, new/shared device and possible buddy punching. | QR/GPS values are demo inputs. Production needs rotating QR, GPS accuracy/anti-spoofing, signed device keys and optional biometric terminals. |
+| **Arabic HR Copilot enhancements** | New Arabic/English intents for payroll simulation, compliance, shift swaps, onboarding, pulse, document vault and mobile attendance, in addition to existing leave/payslip/approval flows. | Deterministic parser, not a general LLM. Writes still require confirmation; production authorization remains server-side. |
+| **Payroll Simulator** | Change salary, allowance, bonus or deduction and instantly compare employee net, gross, deductions, employer cost and annualized impact. | Uses demo tax/social rates from Settings. It does not change live payroll and is not statutory advice. |
+| **Employee Life Timeline** | Connected story of joining, promotion, compensation, leave, reviews, goals, assets and expiring documents, with salary hidden from non-payroll roles. | Demo events are seeded/derived from demo collections. Production needs effective-dated history and field-level permissions. |
+| **Egypt/KSA Compliance Calendar** | Contracts, probation decisions, passport/iqama/work-permit renewals, Egypt social insurance and KSA WPS checks sorted by urgency with owner/next action and completion. | Configurable demo calendar, not legal advice. Local HR/legal review and government integrations are deployment work. |
+| **Shift Swap Marketplace** | Offer a shift, rank colleagues by department/manager/location/attendance/overtime risk, propose a candidate and manager-approve. | Demo matching rules. Production must enforce rest periods, skills/certifications, labor rules and payroll impact. |
+| **Onboarding Journey** | 30-day journey by HR/IT/Manager/Buddy/Learning owners, progress, next task, health and task toggling. | Demo journeys are seeded. Production needs templates, reminders, e-sign, provisioning integrations and SLA escalation. |
+| **Anonymous Pulse + Retention Signals** | Anonymous energy/belonging/workload/manager-support survey, aggregate results, small-group suppression under five responses, transparent retention support factors. | Signals are not predictions and must never label or identify individuals. Production needs anonymity architecture, consent and careful access control. |
+| **Document Vault** | Arabic/English search across contracts, HR letters, permits and policies; role-filtered visibility, expiry, signature status and e-sign simulator. | No real files are stored or legally signed in the demo. Production needs encrypted object storage, signed URLs, retention/audit and an approved e-signature provider. |
+
 ## Why this is differentiated
 
 - **Arabic-first action, not only Arabic translation:** employees can ask “رصيد إجازتي كام؟” or “عايز إجازة 3 أيام” and confirm the resulting action.
@@ -39,4 +54,8 @@ PeopleOps should not compete only on having the same module list as ZenHR, Bambo
 4. Open **WhatsApp Simulator**, switch employee/manager, and approve leave with confirmation.
 5. Open **Migration Autopilot** with the seeded Arabic CSV and inspect blocked rows before importing valid rows.
 6. Open **Policy-to-Workflow**, load the Arabic policy, edit a rule and save the workflow.
-7. Return to **Dashboard** and use the Morning Brief priority queue.
+7. Open **Employee Mobile**, simulate passkey unlock, clock in by QR/GPS, go offline and sync the queue.
+8. Open **Attendance → Smart Attendance** and review geofence/device anomalies; then **Shift Swap Marketplace** and propose the best match.
+9. Open **Payroll → Payroll Simulator** and model a +500 raise without touching live payroll.
+10. Open **People → Life Timeline**, **Compliance**, **Lifecycle → 30-Day Journey**, **Pulse** and **Document Vault** (search `عقد` or `iqama`).
+11. Return to **Dashboard** and use the Morning Brief priority queue.

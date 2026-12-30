@@ -12,6 +12,12 @@ PeopleOps is a modern HRMS built with **Next.js + TypeScript**: hiring, onboardi
 
 ![Payroll](docs/screenshots/payroll.svg)
 
+| Employee Mobile PWA | Egypt & Saudi Compliance |
+|---|---|
+| ![Employee Mobile](docs/screenshots/mobile.svg) | ![Compliance](docs/screenshots/compliance.svg) |
+
+![Pulse and Document Vault](docs/screenshots/pulse-vault.svg)
+
 ## Why PeopleOps
 
 Enterprise HR suites (Workday, Rippling) are powerful but heavy and priced for large organizations. SMB tools (BambooHR, Zoho People) are friendly but often need add-ons for payroll, IT provisioning or regional rules. Open-source HRMS options (Frappe HR, Horilla) are broad but usually require self-hosting and customization effort.
@@ -23,6 +29,7 @@ PeopleOps differentiates on:
 - **Beautiful, fast UX** — one workspace, instant search, approvals with badges, no page-reload workflows.
 - **Customizable by design** — configurable payroll components, leave types, roles/permissions and company settings.
 - **Command Center differentiation** — Arabic/English Copilot with confirmation before writes, Payroll Confidence checks, WhatsApp HR simulator, local CSV Migration Autopilot, Policy-to-Workflow extraction and a prioritized Manager Morning Brief. See [docs/differentiation.md](docs/differentiation.md).
+- **Wow bundle** — Employee Mobile PWA with passkey/biometric simulator and offline queue, Smart Attendance (QR/GPS/geofence/device anomalies), Payroll Simulator, Employee Life Timeline, Egypt/KSA Compliance Calendar, Shift Swap Marketplace, 30-day Onboarding Journey, Anonymous Pulse with retention support signals, and a searchable Document Vault with e-sign simulator.
 - **Honest scope** — demo mode is a working showcase with seeded browser data. Production mode adds PostgreSQL, real authentication and tenant-scoped APIs for the core HR flows; country payroll packs, SSO, mobile/biometric attendance and third-party integrations are deployment work, not claimed as already live.
 
 ## Features (working in this repo)
@@ -33,6 +40,15 @@ PeopleOps differentiates on:
 | Multi-tenancy | 3 seeded demo companies in the UI; production tenants/users/employees are tenant-scoped in PostgreSQL and every API query is filtered by the authenticated tenant |
 | Dashboard | Headcount, attendance, open roles, pending leave, department chart, workforce mix, alerts, Morning Brief and Command Center entry |
 | Command Center | Arabic/English Copilot, payroll confidence, WhatsApp simulator, migration autopilot, policy-to-workflow and morning brief |
+| Employee Mobile PWA | Installable manifest/service worker, passkey/Face ID/fingerprint simulator, QR/GPS clock-in, leave/payslip/documents shortcuts, offline queue + sync |
+| Smart Attendance | QR/GPS/geofence punch feed, trusted/new/shared device flags, outside-geofence, late, missing-record and buddy-punching anomaly review |
+| Payroll Simulator | Model salary/allowance/bonus/deduction changes and see employee net + employer cost before touching live payroll |
+| Employee Life Timeline | Joined, promotion, compensation, leave, reviews, goals, assets and expiring documents in one story, plus transparent retention support signals |
+| Compliance Calendar | Egypt/KSA contracts, probation, iqama/work permit, social insurance and WPS deadlines with owner, urgency and next action |
+| Shift Swap Marketplace | Offer shifts and rank colleagues by department, manager, location, attendance and overtime/rest risk; manager approval |
+| Onboarding Journey | 30-day journey with HR/IT/Manager/Buddy/Learning owners, progress, next task and health |
+| Anonymous Pulse | Energy, belonging, workload and manager support; department results suppressed under five responses |
+| Document Vault | Arabic/English search across contracts, HR letters, permits and policies; expiry, visibility and e-sign simulator |
 | People | Employee CRUD, departments, org chart, search, CSV export |
 | Recruitment (ATS) | Jobs CRUD, candidate kanban (Applied → Hired), stage moves, scores |
 | Lifecycle | Onboarding/offboarding checklists with progress and task toggling |
@@ -143,12 +159,15 @@ npm run build
 ## Architecture
 
 ```
-app/page.tsx        Showcase UI: 17 modules incl. Command Center, demo RBAC, tenant switcher, EN/AR RTL
+app/page.tsx        Showcase UI: 21 modules incl. Command Center + Employee Mobile, demo RBAC, tenant switcher, EN/AR RTL
+app/wow.tsx         Wow bundle screens: mobile PWA, smart attendance, simulator, timeline, compliance, swaps, onboarding, pulse, vault
+public/             PWA manifest, icon and service worker for installable/offline demo shell
 app/api/            Production API routes (auth, employees, leave, attendance, payroll, audit, health)
 app/globals.css     Design system (navy/teal, cards, kanban, org chart, responsive)
 lib/seed.ts         Demo seed data: 3 tenants, 12 employees, full module data
 lib/logic.mjs       Payroll, leave-day, attendance, CSV logic (unit-tested)
 lib/differentiation.mjs Copilot parser, payroll checks, CSV validation, policy extraction, morning brief
+lib/wow.mjs         Payroll simulation, geofence/anomalies, compliance, swaps, onboarding, pulse, retention, vault search, timeline, offline sync
 lib/server/         Prisma client, session auth, RBAC/tenant helpers, API utilities
 prisma/schema.prisma PostgreSQL schema: tenants, users, sessions, employees and core HR entities
 prisma/seed.mjs     Idempotent production seed (2 tenants, role users, employees)
@@ -163,10 +182,12 @@ docs/               Competitor research, differentiation, go-to-market, Upwork o
 - [x] PostgreSQL + Prisma, email/password authentication, server-side sessions and RBAC for core APIs
 - [ ] Wire every showcase screen to the production APIs; add invites, password reset, Google SSO and MFA
 - [ ] Country payroll packs: Egypt, Saudi Arabia, UAE (tax, social insurance, WPS files)
-- [ ] Employee self-service mobile PWA, manager approvals inbox
+- [x] Employee self-service mobile PWA demo shell, passkey simulator, QR/GPS attendance flow and offline queue
+- [ ] Production WebAuthn/passkeys, push notifications, device enrollment, rotating QR and biometric terminal integrations
 - [ ] Integrations: Google Workspace / Microsoft 365 provisioning, Slack notifications, calendar sync
 - [ ] Effective-dated employee history and approval chains (Workday-style governance, SMB-simple)
 - [x] Differentiation demo: Copilot, Payroll Confidence, WhatsApp simulator, Migration Autopilot, Policy-to-Workflow, Morning Brief
+- [x] Wow bundle demo: Mobile PWA, Smart Attendance, Payroll Simulator, Life Timeline, Egypt/KSA Compliance, Shift Swaps, 30-day Onboarding, Anonymous Pulse, Document Vault
 - [ ] Connect WhatsApp Business API and wire Command Center actions to production APIs with idempotency/audit
 - [ ] AI assists: JD drafting, candidate screening summaries, policy Q&A
 

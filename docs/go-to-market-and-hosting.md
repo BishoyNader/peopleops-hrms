@@ -738,3 +738,17 @@ Checked 30 December 2026 unless a different check date is stated in the text.
 - Egypt PDPL transfer checklist, Dec 2026: https://broadrouter.com/blog/egypt-data-protection-law-llm-api/
 - Saudi PDPL cross-border transfer guide reviewed 1 Oct 2026: https://waqisec.com/en/guides/pdpl-cross-border-transfer/
 - Saudi transfer regulation summary verified 20 Oct 2026: https://www.wadiraksa.com/instrument/transfer-regulation
+
+## Wow bundle positioning update — 30 December 2026
+
+The demo now leads with outcomes a buyer can understand in two minutes, not only module coverage:
+
+1. **Employee Mobile PWA** — passkey-style unlock, QR/GPS attendance, leave/payslip/documents and offline queue.
+2. **Smart Attendance** — managers review anomalies (outside geofence, new/shared device, missing punches) instead of raw punch lists.
+3. **Payroll trust** — Confidence Center plus a Simulator that shows employee net and employer cost before any live change.
+4. **Egypt/KSA operations** — compliance calendar for contracts, probation, iqama/work permits, social insurance and WPS checks.
+5. **People experience** — 30-day onboarding journey, shift-swap marketplace, anonymous pulse with small-group suppression, employee life timeline and searchable document vault.
+
+**Sales honesty:** biometric/passkey unlock, QR/GPS readings and e-sign are simulators in the demo. Sell them as scoped production integrations (WebAuthn, device enrollment, rotating QR/anti-spoofing, biometric terminals, encrypted document storage and approved e-signature provider), not as already-live compliance. Pulse/retention outputs are supportive aggregate signals, never individual predictions. Compliance items are configurable operational reminders, not legal advice.
+
+**Demo order for prospects:** Mobile unlock → QR/GPS clock-in → Smart Attendance anomaly → Arabic Copilot → Payroll Confidence/Simulator → Compliance deadline → Pulse/Vault search → tenant + Arabic RTL switch.

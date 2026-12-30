@@ -3,18 +3,20 @@ import { useEffect, useMemo, useState } from "react";
 import { seedDB, tenants, roles, type DB, type Role, type Row } from "@/lib/seed";
 import { money, payrollLine, leaveDays, attendanceHours, completion, slugId, toCsv } from "@/lib/logic.mjs";
 import { parseCommand, explainPayslip, payrollChecks, parseCsv, suggestMapping, validateImport, extractPolicyRules, morningBrief } from "@/lib/differentiation.mjs";
+import { MobileApp, SmartAttendance, PayrollSimulator, EmployeeTimeline, ComplianceCalendar, ShiftSwaps, OnboardingJourneys, Pulse, DocumentVault } from "./wow";
+import { simulatePayroll, complianceCalendar, shiftSwapMatches, onboardingProgress, pulseSummary } from "@/lib/wow.mjs";
 
 const NAV = [
-  ["dashboard", "◈", "Dashboard"], ["command", "✦", "Command Center"], ["people", "👥", "People"], ["recruitment", "🎯", "Recruitment"],
+  ["dashboard", "◈", "Dashboard"], ["command", "✦", "Command Center"], ["mobile", "📱", "Employee Mobile"], ["people", "👥", "People"], ["recruitment", "🎯", "Recruitment"],
   ["lifecycle", "🔄", "Lifecycle"], ["attendance", "🕘", "Attendance"], ["leave", "🌴", "Leave"],
   ["payroll", "💳", "Payroll"], ["performance", "📈", "Performance"], ["learning", "🎓", "Learning"],
   ["assets", "💻", "Assets & IT"], ["expenses", "🧾", "Expenses"], ["helpdesk", "🛎️", "Helpdesk"],
-  ["announcements", "📣", "Announcements"], ["reports", "📊", "Reports"], ["audit", "🛡️", "Audit & Alerts"],
+  ["announcements", "📣", "Announcements"], ["compliance", "🧭", "Compliance"], ["pulse", "💬", "Pulse"], ["vault", "🗄️", "Document Vault"], ["reports", "📊", "Reports"], ["audit", "🛡️", "Audit & Alerts"],
   ["settings", "⚙️", "Settings"],
 ] as const;
 type View = typeof NAV[number][0];
-const AR: Record<string, string> = { Dashboard: "لوحة القيادة", "Command Center": "مركز القيادة", People: "الموظفون", Recruitment: "التوظيف", Lifecycle: "دورة حياة الموظف", Attendance: "الحضور", Leave: "الإجازات", Payroll: "الرواتب", Performance: "الأداء", Learning: "التعلم", "Assets & IT": "الأصول وتقنية المعلومات", Expenses: "المصروفات", Helpdesk: "الدعم", Announcements: "الإعلانات", Reports: "التقارير", "Audit & Alerts": "التدقيق والتنبيهات", Settings: "الإعدادات" };
-const SUB: Record<string, string> = { dashboard: "People analytics at a glance", command: "Copilot, payroll confidence, WhatsApp simulator, migration and policy workflows", people: "Directory, departments and org chart", recruitment: "Jobs and candidate pipeline", lifecycle: "Onboarding and offboarding checklists", attendance: "Clock-in, shifts and timesheets", leave: "Balances, requests and approvals", payroll: "Configurable components, runs and payslips", performance: "Goals, reviews and 360 feedback", learning: "Courses and mandatory training", assets: "Devices, access and IT provisioning", expenses: "Claims and approvals", helpdesk: "Employee requests and tickets", announcements: "Company news, documents and policies", reports: "Exports and workforce insights", audit: "Who did what, and what needs attention", settings: "Company, roles and permissions" };
+const AR: Record<string, string> = { Dashboard: "لوحة القيادة", "Command Center": "مركز القيادة", People: "الموظفون", Recruitment: "التوظيف", Lifecycle: "دورة حياة الموظف", Attendance: "الحضور", Leave: "الإجازات", Payroll: "الرواتب", Performance: "الأداء", Learning: "التعلم", "Assets & IT": "الأصول وتقنية المعلومات", Expenses: "المصروفات", Helpdesk: "الدعم", Announcements: "الإعلانات", Reports: "التقارير", "Audit & Alerts": "التدقيق والتنبيهات", Settings: "الإعدادات", "Employee Mobile": "موبايل الموظف", Compliance: "الامتثال", Pulse: "نبض الموظفين", "Document Vault": "خزنة المستندات" };
+const SUB: Record<string, string> = { dashboard: "People analytics at a glance", command: "Copilot, payroll confidence, WhatsApp simulator, migration and policy workflows", people: "Directory, departments and org chart", recruitment: "Jobs and candidate pipeline", lifecycle: "Onboarding and offboarding checklists", attendance: "Clock-in, shifts and timesheets", leave: "Balances, requests and approvals", payroll: "Configurable components, runs and payslips", performance: "Goals, reviews and 360 feedback", learning: "Courses and mandatory training", assets: "Devices, access and IT provisioning", expenses: "Claims and approvals", helpdesk: "Employee requests and tickets", announcements: "Company news, documents and policies", reports: "Exports and workforce insights", audit: "Who did what, and what needs attention", settings: "Company, roles and permissions", mobile: "Passkey PWA, QR/GPS attendance, offline queue and self-service", compliance: "Egypt & Saudi deadlines with owners and next actions", pulse: "Anonymous engagement pulse and retention support signals", vault: "Contracts, HR letters, permits, e-sign and expiry search" };
 
 const FIELDS: Record<string, [string, string, string?][]> = {
   employees: [["name", "Full name"], ["role", "Job title"], ["dept", "Department"], ["manager", "Manager"], ["email", "Email"], ["location", "Location"], ["type", "Type"], ["salary", "Monthly salary (USD)", "number"], ["status", "Status"]],
@@ -73,12 +75,13 @@ export default function Home() {
     const p = new URLSearchParams(location.search);
     try {
       const saved = localStorage.getItem("peopleops-v2");
-      if (saved) { const s = JSON.parse(saved); setDbs(s.dbs); setTenantId(s.tenantId); setLang(s.lang || "en"); }
+      if (saved) { const s = JSON.parse(saved); const merged = Object.fromEntries(tenants.map((t) => [t.id, { ...seedDB(t.name, t.scale), ...(s.dbs?.[t.id] || {}) }])); setDbs(merged); setTenantId(s.tenantId); setLang(s.lang || "en"); }
     } catch { /* fresh demo */ }
     if (p.get("demo")) setRole((roles as readonly string[]).includes(p.get("demo")!) ? p.get("demo") as Role : "Admin");
     if (p.get("view")) setView(p.get("view") as View);
     if (p.get("lang") === "ar") setLang("ar");
     setReady(true);
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => undefined);
   }, []);
   useEffect(() => { if (ready) localStorage.setItem("peopleops-v2", JSON.stringify({ dbs, tenantId, lang })); }, [dbs, tenantId, lang, ready]);
 
@@ -124,6 +127,8 @@ export default function Home() {
           <div>💳 <b>Configurable payroll</b><br />Components, runs and payslips</div>
           <div>🔄 <b>Lifecycle automation</b><br />Onboarding & offboarding checklists</div>
           <div>✦ <b>Command Center</b><br />Arabic Copilot, payroll confidence & WhatsApp simulator</div>
+          <div>📱 <b>Employee Mobile</b><br />Passkey PWA, QR/GPS attendance & offline queue</div>
+          <div>🧭 <b>Compliance + Pulse</b><br />Egypt/KSA deadlines and anonymous team health</div>
         </div>
       </section>
       <section className="right"><div className="loginbox">
@@ -242,6 +247,39 @@ export default function Home() {
       case "morning_brief":
         text = brief.slice(0, 3).map((x: any, i: number) => `${i + 1}. ${x.title}`).join(" · ") || "No urgent actions.";
         actionView = "dashboard"; break;
+      case "payroll_simulation": {
+        if (!canPayroll) text = ar ? "محاكاة الرواتب متاحة لأدوار Admin وHR فقط." : "Payroll simulation is restricted to Admin/HR.";
+        else { const sim = simulatePayroll(employee, settings, { salaryDelta: 500 }); text = ar ? `لو زودنا مرتب ${employee.name} 500: الصافي يزيد ${money(sim.delta.net)} وتكلفة الشركة تزيد ${money(sim.delta.employerCost)} شهريًا، من غير تغيير الرواتب الحية.` : `A +500 raise for ${employee.name} adds ${money(sim.delta.net)} net and ${money(sim.delta.employerCost)} employer cost monthly, without changing live payroll.`; }
+        actionView = "payroll"; break;
+      }
+      case "compliance": {
+        const items = complianceCalendar(db.complianceItems || []).slice(0, 3);
+        text = ar ? `أقرب مواعيد الامتثال: ${items.map((x: any) => `${x.title} (${x.due})`).join("؛ ")}.` : `Nearest compliance deadlines: ${items.map((x: any) => `${x.title} (${x.due})`).join("; ")}.`;
+        actionView = "compliance"; break;
+      }
+      case "shift_swap": {
+        const swap = (db.shiftSwaps || []).find((x: Row) => x.status === "Open") || (db.shiftSwaps || [])[0];
+        const matches = swap ? shiftSwapMatches(swap, db.employees, db.attendance) : [];
+        text = swap ? (ar ? `أفضل بديل لشيفت ${swap.employee}: ${matches[0]?.employee || "لا يوجد"} (${matches[0]?.score || 0}/100).` : `Best swap match for ${swap.employee}: ${matches[0]?.employee || "none"} (${matches[0]?.score || 0}/100).`) : "No open shift swap.";
+        actionView = "attendance"; break;
+      }
+      case "onboarding": {
+        const journey = (db.onboardingJourneys || [])[0];
+        const progress = journey ? onboardingProgress(journey) : { percent: 0, nextTask: null };
+        text = journey ? (ar ? `رحلة ${journey.employee}: ${progress.percent}% مكتملة، والخطوة الجاية ${progress.nextTask?.label || "خلصت"}.` : `${journey.employee}'s onboarding is ${progress.percent}% complete; next is ${progress.nextTask?.label || "complete"}.`) : "No onboarding journey.";
+        actionView = "lifecycle"; break;
+      }
+      case "pulse": {
+        const summary = pulseSummary(db.pulseResponses || []);
+        text = ar ? `نبض الموظفين: ${summary.responses} رد مجهول، الانتماء ${summary.belonging}/5، الطاقة ${summary.energy}/5، ضغط الشغل ${summary.workload}/5.` : `Pulse: ${summary.responses} anonymous responses, belonging ${summary.belonging}/5, energy ${summary.energy}/5, workload ${summary.workload}/5.`;
+        actionView = "pulse"; break;
+      }
+      case "document_vault":
+        text = ar ? "فتحت خزنة المستندات: ابحث بالعربي أو English عن عقد، iqama، أو شهادة مرتب." : "Open Document Vault and search in Arabic or English for contract, iqama or salary certificate.";
+        actionView = "vault"; break;
+      case "mobile_attendance":
+        text = ar ? "افتح موبايل الموظف: دخول بالبصمة/Passkey، حضور QR/GPS، ولو النت قطع الطلب بيتحفظ Offline ويتزامن بعدين." : "Open Employee Mobile: passkey unlock, QR/GPS attendance, and offline queue with later sync.";
+        actionView = "mobile"; break;
       default:
         text = ar ? "مش متأكد من الطلب. جرّب: رصيد إجازتي كام؟ / اشرح مرتبي / مين اتأخر؟ / إيه مستني موافقة؟"
           : "I could not map that safely. Try: leave balance, explain my payslip, attendance exceptions, or pending approvals.";
@@ -326,7 +364,7 @@ export default function Home() {
       {pendingAction && <div className="confirmbox"><b>Confirm write action</b><span>{pendingAction.kind === "leave_request" ? `Submit leave for ${pendingAction.employee}` : `Approve leave for ${pendingAction.leave?.employee}`}</span>
         <span><button className="btn sm primary" onClick={confirmPending}>Confirm</button>{" "}<button className="btn sm" onClick={() => setPendingAction(null)}>Cancel</button></span></div>}
       <div className="chips">
-        {["رصيد إجازتي كام؟", "عايز إجازة 3 أيام من 2027-01-04", "اشرح مرتبي", "مين اتأخر النهارده؟", "What needs approval?", "Payroll summary"].map((q) => <button key={q} onClick={() => runCopilot(q)}>{q}</button>)}
+        {["رصيد إجازتي كام؟", "عايز إجازة 3 أيام من 2027-01-04", "اشرح مرتبي", "مين اتأخر النهارده؟", "لو زودنا المرتب 500؟", "تقويم الامتثال", "تبديل شيفت", "نبض الموظفين", "حضور من الموبايل"].map((q) => <button key={q} onClick={() => runCopilot(q)}>{q}</button>)}
       </div>
       <form className="commandbar" onSubmit={(e) => { e.preventDefault(); runCopilot(); }}>
         <input value={command} onChange={(e) => setCommand(e.target.value)} placeholder="Ask PeopleOps… اسأل بالعربي أو English" aria-label="PeopleOps command" />
@@ -469,15 +507,20 @@ export default function Home() {
         <div className="stats"><div><b>{confidence.score}/100</b><span>Payroll confidence</span></div><div><b>{brief.length}</b><span>Priority actions</span></div><div><b>{pendingLeave}</b><span>Leave approvals</span></div></div>
       </section>
       <div className="tabs" style={{ margin: "16px 0" }}>
-        {[["copilot", "✦ Copilot"], ["brief", "☀ Morning Brief"], ["confidence", "💳 Payroll Confidence"], ["whatsapp", "💬 WhatsApp Simulator"], ["migration", "⇪ Migration Autopilot"], ["policy", "⚙ Policy-to-Workflow"]].map(([id, label]) =>
+        {[["copilot", "✦ Copilot"], ["brief", "☀ Morning Brief"], ["confidence", "💳 Payroll Confidence"], ["whatsapp", "💬 WhatsApp Simulator"], ["migration", "⇪ Migration Autopilot"], ["policy", "⚙ Policy-to-Workflow"], ["mobile", "📱 Employee Mobile"], ["compliance", "🧭 Compliance"], ["pulse", "💬 Pulse"], ["vault", "🗄️ Vault"]].map(([id, label]) =>
           <button key={id} className={cur === id ? "on" : ""} onClick={() => setTab(id)}>{label}</button>)}
       </div>
       {cur === "copilot" && <div className="grid g2"><CopilotPanel /><MorningBriefCard compact /></div>}
       {cur === "brief" && <MorningBriefCard />}
       {cur === "confidence" && <PayrollConfidence />}
+      {cur === "simulator" && <PayrollSimulator db={db} canPayroll={canPayroll} />}
       {cur === "whatsapp" && <WhatsAppSimulator />}
       {cur === "migration" && <MigrationAutopilot />}
       {cur === "policy" && <PolicyWorkflow />}
+      {cur === "mobile" && <MobileApp db={db} lang={lang} role={role} mutate={mutate} go={go} say={say} />}
+      {cur === "compliance" && <ComplianceCalendar db={db} role={role} mutate={mutate} />}
+      {cur === "pulse" && <Pulse db={db} role={role} mutate={mutate} say={say} />}
+      {cur === "vault" && <DocumentVault db={db} role={role} mutate={mutate} />}
     </div>;
   };
 
@@ -499,7 +542,7 @@ export default function Home() {
           <div className="sectionhead"><div><h3>✦ Command Center</h3><span className="hint">Copilot · WhatsApp simulator · Migration · Policy workflows</span></div><span className="pill blue">New</span></div>
           <div className="score">{confidence.score}<small>/100 payroll confidence</small></div>
           <p className="hint">{confidence.issues.length} pre-run issue(s) found before payroll lock. Ask in Arabic or English, or open the full center.</p>
-          <div className="chips"><button onClick={() => { go("command"); setTab("copilot"); }}>رصيد إجازتي كام؟</button><button onClick={() => { go("command"); setTab("confidence"); }}>Review payroll risks</button><button onClick={() => { go("command"); setTab("whatsapp"); }}>Try WhatsApp HR</button></div>
+          <div className="chips"><button onClick={() => { go("command"); setTab("copilot"); }}>رصيد إجازتي كام؟</button><button onClick={() => { go("command"); setTab("confidence"); }}>Review payroll risks</button><button onClick={() => { go("command"); setTab("whatsapp"); }}>Try WhatsApp HR</button><button onClick={() => go("mobile")}>📱 Employee Mobile</button><button onClick={() => go("compliance")}>🧭 Compliance</button><button onClick={() => go("pulse")}>💬 Pulse</button></div>
         </div>
       </div>
       <div className="grid g3">
@@ -525,11 +568,12 @@ export default function Home() {
     const cur = tab || "directory";
     return <div>
       <Toolbar coll={cur === "departments" ? "departments" : "employees"} label={cur === "departments" ? "Add department" : "Add employee"}
-        extra={<Tabs items={[["directory", "Directory"], ["departments", "Departments"], ["org", "Org chart"]]} />} />
+        extra={<Tabs items={[["directory", "Directory"], ["timeline", "Life Timeline"], ["departments", "Departments"], ["org", "Org chart"]]} />} />
       {cur === "directory" && <Table coll="employees" rows={db.employees} cols={[
         ["name", "Employee", (r) => <Person name={r.name} sub={r.email} />], ["role", "Title"], ["dept", "Department"],
         ["manager", "Manager"], ["location", "Location"], ["type", "Type"], ["status", "Status"],
         ["leaveBalance", "Leave left", (r) => `${r.leaveBalance} days`]]} />}
+      {cur === "timeline" && <EmployeeTimeline db={db} canPayroll={canPayroll} />}
       {cur === "departments" && <Table coll="departments" rows={db.departments} cols={[
         ["name", "Department"], ["head", "Head", (r) => <Person name={r.head} />], ["location", "Location"],
         ["budget", "Annual budget", (r) => money(r.budget)],
@@ -569,8 +613,10 @@ export default function Home() {
     </div>;
   };
 
-  const Lifecycle = () => <div>
-    <Toolbar coll="lifecycle" label="New checklist" />
+  const Lifecycle = () => { const cur = tab || "journey"; return <div>
+    <Toolbar coll={cur === "checklists" ? "lifecycle" : undefined} label="New checklist" extra={<Tabs items={[["journey", "30-Day Journey"], ["checklists", "Checklists"]]} />} />
+    {cur === "journey" && <OnboardingJourneys db={db} mutate={mutate} />}
+    {cur === "checklists" && <>
     <div className="grid g3">{filtered(db.lifecycle).map((l) => <div className="card" key={l.id}>
       <div style={{ display: "flex", justifyContent: "space-between" }}><Pill v={l.kind} /><Pill v={l.status} /></div>
       <h3 style={{ marginTop: 12 }}>{l.employee}</h3><span className="hint">Owner {l.owner} · Due {l.due}</span>
@@ -582,8 +628,8 @@ export default function Home() {
           item.status = completion(item.tasks) === 100 ? "Completed" : "In progress"; return d;
         }, `${task.label} ${task.done ? "reopened" : "completed"}`)} />
         <span className={task.done ? "done" : ""}>{task.label}</span></label>)}
-    </div>)}</div>
-  </div>;
+    </div>)}</div></>}
+  </div>; };
 
   const Attendance = () => {
     const cur = tab || "today";
@@ -593,7 +639,7 @@ export default function Home() {
       return d;
     }, "Clocked out — timesheet updated");
     return <div>
-      <Toolbar extra={<Tabs items={[["today", "Today"], ["shifts", "Shifts"], ["timesheets", "Timesheets"]]} />} />
+      <Toolbar extra={<Tabs items={[["today", "Today"], ["smart", "Smart Attendance"], ["swaps", "Shift Swap Marketplace"], ["shifts", "Shifts"], ["timesheets", "Timesheets"]]} />} />
       {cur === "today" && <>
         <div className="grid g4" style={{ marginBottom: 16 }}>
           {[["Present", present], ["Late", db.attendance.filter((a) => a.status === "Late").length], ["Working now", db.attendance.filter((a) => !a.checkOut).length], ["Avg hours", (db.attendance.reduce((s, a) => s + attendanceHours(a.checkIn, a.checkOut), 0) / Math.max(1, db.attendance.filter((a) => a.checkOut).length)).toFixed(1)]].map(([l, v]) => <div className="card" key={l}><div className="hint">{l}</div><div style={{ fontSize: 27, fontWeight: 850 }}>{v}</div></div>)}
@@ -601,6 +647,8 @@ export default function Home() {
         <div className="toolbar"><button className="btn primary" onClick={clock}>🕘 Clock out (demo: Sara Nabil)</button><span className="sp" /><button className="btn" onClick={() => exportCsv("attendance", db.attendance)}>⬇ Export CSV</button></div>
         <Table coll="attendance" rows={db.attendance} cols={[["employee", "Employee", (r) => <Person name={r.employee} />], ["date", "Date"], ["checkIn", "Check-in"], ["checkOut", "Check-out", (r) => r.checkOut || "—"], ["id", "Hours", (r) => attendanceHours(r.checkIn, r.checkOut) || "—"], ["shift", "Shift"], ["status", "Status"]]} />
       </>}
+      {cur === "smart" && <SmartAttendance db={db} mutate={mutate} canApprove={canApprove} />}
+      {cur === "swaps" && <ShiftSwaps db={db} mutate={mutate} canApprove={canApprove} />}
       {cur === "shifts" && <Table coll="shifts" rows={db.shifts} cols={[["name", "Shift"], ["time", "Time"], ["days", "Days"], ["employees", "Employees"]]} />}
       {cur === "timesheets" && <Table coll="timesheets" rows={db.timesheets} cols={[["employee", "Employee", (r) => <Person name={r.employee} />], ["week", "Week"], ["hours", "Hours"], ["overtime", "Overtime"], ["status", "Status"]]}
         actions={(r) => canApprove && r.status !== "Approved" ? <button className="btn sm" onClick={() => mutate((d) => { d.timesheets = d.timesheets.map((x) => x.id === r.id ? { ...x, status: "Approved" } : x); return d; }, `Timesheet approved for ${r.employee}`)}>Approve</button> : null} />}
@@ -637,7 +685,7 @@ export default function Home() {
   const Payroll = () => {
     const cur = tab || "runs";
     return <div>
-      <Toolbar extra={<Tabs items={[["runs", "Runs"], ["confidence", "Confidence Center"], ["payslips", "Payslips"], ["components", "Components"]]} />} />
+      <Toolbar extra={<Tabs items={[["runs", "Runs"], ["confidence", "Confidence Center"], ["simulator", "Payroll Simulator"], ["payslips", "Payslips"], ["components", "Components"]]} />} />
       {cur === "runs" && <>
         <div className="hero" style={{ marginBottom: 16 }}><div><h2 style={{ fontSize: 20 }}>Next payroll</h2><p>Configurable demo rules: {settings.taxRate}% tax · {settings.socialRate}% social insurance. Country packs are added per deployment — no compliance claim is made by this demo.</p></div>
           <button className="btn primary" style={{ alignSelf: "center" }} onClick={runPayroll}>▶ Run payroll now</button></div>
@@ -645,6 +693,7 @@ export default function Home() {
           actions={(r) => r.status !== "Paid" ? <button className="btn sm primary" onClick={() => mutate((d) => { d.payrollRuns = d.payrollRuns.map((x) => x.id === r.id ? { ...x, status: "Paid" } : x); return d; }, `Payroll ${r.period} marked paid`)}>Mark paid</button> : null} />
       </>}
       {cur === "confidence" && <PayrollConfidence />}
+      {cur === "simulator" && <PayrollSimulator db={db} canPayroll={canPayroll} />}
       {cur === "payslips" && (db.payslips.length ? <Table coll="payslips" rows={db.payslips} cols={[["employee", "Employee", (r) => <Person name={r.employee} sub={r.dept} />], ["period", "Period"], ["gross", "Gross", (r) => money(r.gross)], ["deductions", "Deductions", (r) => money(r.deductions)], ["net", "Net pay", (r) => <b>{money(r.net)}</b>]]}
         actions={(r) => <button className="btn sm" onClick={() => setPayslip(r)}>View payslip</button>} />
         : <div className="card empty">No payslips yet — run payroll from the Runs tab.</div>)}
@@ -697,8 +746,9 @@ export default function Home() {
 
   const Announcements = () => {
     const cur = tab || "announcements";
-    return <div><Toolbar coll={cur} label={cur === "announcements" ? "Publish announcement" : "Add document"} extra={<Tabs items={[["announcements", "Announcements"], ["documents", "Documents & policies"]]} />} />
-      {cur === "announcements" ? <div className="grid g3">{filtered(db.announcements).map((a) => <div className="card" key={a.id}>
+    return <div><Toolbar coll={cur} label={cur === "announcements" ? "Publish announcement" : "Add document"} extra={<Tabs items={[["announcements", "Announcements"], ["vault", "Document Vault"], ["documents", "Documents & policies"]]} />} />
+      {cur === "vault" ? <DocumentVault db={db} role={role} mutate={mutate} />
+      : cur === "announcements" ? <div className="grid g3">{filtered(db.announcements).map((a) => <div className="card" key={a.id}>
         <span style={{ fontSize: 24 }}>📣</span><h3 style={{ marginTop: 10 }}>{a.title}</h3>
         <span className="hint">{a.audience} · {a.date}<br />by {a.author}</span></div>)}</div>
       : <Table coll="documents" rows={db.documents} cols={[["title", "Document"], ["category", "Category"], ["version", "Version"], ["updated", "Updated"], ["visibility", "Visibility"]]} />}
@@ -753,7 +803,7 @@ export default function Home() {
     </div>
   </div>;
 
-  const views: Record<View, () => any> = { dashboard: Dashboard, command: CommandCenter, people: People, recruitment: Recruitment, lifecycle: Lifecycle, attendance: Attendance, leave: Leave, payroll: Payroll, performance: Performance, learning: Learning, assets: Assets, expenses: Expenses, helpdesk: Helpdesk, announcements: Announcements, reports: Reports, audit: Audit, settings: Settings };
+  const views: Record<View, () => any> = { dashboard: Dashboard, command: CommandCenter, mobile: () => <MobileApp db={db} lang={lang} role={role} mutate={mutate} go={go} say={say} />, people: People, recruitment: Recruitment, lifecycle: Lifecycle, attendance: Attendance, leave: Leave, payroll: Payroll, performance: Performance, learning: Learning, assets: Assets, expenses: Expenses, helpdesk: Helpdesk, announcements: Announcements, compliance: () => <ComplianceCalendar db={db} role={role} mutate={mutate} />, pulse: () => <Pulse db={db} role={role} mutate={mutate} say={say} />, vault: () => <DocumentVault db={db} role={role} mutate={mutate} />, reports: Reports, audit: Audit, settings: Settings };
   const Current = views[can(view) ? view : "dashboard"];
   const navLabel = NAV.find((n) => n[0] === view)?.[2] || "Dashboard";
 
