@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: peopleops-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-peopleops}
+      POSTGRES_USER: ${POSTGRES_USER:-peopleops}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-peopleops_local_password}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - peopleops-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-peopleops} -d $${POSTGRES_DB:-peopleops}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Optional production-like app container:
+  # docker compose --profile app up --build
+  app:
+    profiles: ["app"]
+    build: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-peopleops}:${POSTGRES_PASSWORD:-peopleops_local_password}@db:5432/${POSTGRES_DB:-peopleops}?schema=public
+      SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-7}
+      SEED_PASSWORD: ${SEED_PASSWORD:-}
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: sh -c "npx prisma migrate deploy && npm run start"
+
+volumes:
+  peopleops-postgres-data:
