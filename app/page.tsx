@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { seedDB, tenants, roles, type DB, type Role, type Row } from "@/lib/seed";
 import { money, payrollLine, leaveDays, attendanceHours, completion, slugId, toCsv } from "@/lib/logic.mjs";
+import { parseCommand, explainPayslip, payrollChecks, parseCsv, suggestMapping, validateImport, extractPolicyRules, morningBrief } from "@/lib/differentiation.mjs";
 
 const NAV = [
-  ["dashboard", "◈", "Dashboard"], ["people", "👥", "People"], ["recruitment", "🎯", "Recruitment"],
+  ["dashboard", "◈", "Dashboard"], ["command", "✦", "Command Center"], ["people", "👥", "People"], ["recruitment", "🎯", "Recruitment"],
   ["lifecycle", "🔄", "Lifecycle"], ["attendance", "🕘", "Attendance"], ["leave", "🌴", "Leave"],
   ["payroll", "💳", "Payroll"], ["performance", "📈", "Performance"], ["learning", "🎓", "Learning"],
   ["assets", "💻", "Assets & IT"], ["expenses", "🧾", "Expenses"], ["helpdesk", "🛎️", "Helpdesk"],
@@ -12,8 +13,8 @@ const NAV = [
   ["settings", "⚙️", "Settings"],
 ] as const;
 type View = typeof NAV[number][0];
-const AR: Record<string, string> = { Dashboard: "لوحة القيادة", People: "الموظفون", Recruitment: "التوظيف", Lifecycle: "دورة حياة الموظف", Attendance: "الحضور", Leave: "الإجازات", Payroll: "الرواتب", Performance: "الأداء", Learning: "التعلم", "Assets & IT": "الأصول وتقنية المعلومات", Expenses: "المصروفات", Helpdesk: "الدعم", Announcements: "الإعلانات", Reports: "التقارير", "Audit & Alerts": "التدقيق والتنبيهات", Settings: "الإعدادات" };
-const SUB: Record<string, string> = { dashboard: "People analytics at a glance", people: "Directory, departments and org chart", recruitment: "Jobs and candidate pipeline", lifecycle: "Onboarding and offboarding checklists", attendance: "Clock-in, shifts and timesheets", leave: "Balances, requests and approvals", payroll: "Configurable components, runs and payslips", performance: "Goals, reviews and 360 feedback", learning: "Courses and mandatory training", assets: "Devices, access and IT provisioning", expenses: "Claims and approvals", helpdesk: "Employee requests and tickets", announcements: "Company news, documents and policies", reports: "Exports and workforce insights", audit: "Who did what, and what needs attention", settings: "Company, roles and permissions" };
+const AR: Record<string, string> = { Dashboard: "لوحة القيادة", "Command Center": "مركز القيادة", People: "الموظفون", Recruitment: "التوظيف", Lifecycle: "دورة حياة الموظف", Attendance: "الحضور", Leave: "الإجازات", Payroll: "الرواتب", Performance: "الأداء", Learning: "التعلم", "Assets & IT": "الأصول وتقنية المعلومات", Expenses: "المصروفات", Helpdesk: "الدعم", Announcements: "الإعلانات", Reports: "التقارير", "Audit & Alerts": "التدقيق والتنبيهات", Settings: "الإعدادات" };
+const SUB: Record<string, string> = { dashboard: "People analytics at a glance", command: "Copilot, payroll confidence, WhatsApp simulator, migration and policy workflows", people: "Directory, departments and org chart", recruitment: "Jobs and candidate pipeline", lifecycle: "Onboarding and offboarding checklists", attendance: "Clock-in, shifts and timesheets", leave: "Balances, requests and approvals", payroll: "Configurable components, runs and payslips", performance: "Goals, reviews and 360 feedback", learning: "Courses and mandatory training", assets: "Devices, access and IT provisioning", expenses: "Claims and approvals", helpdesk: "Employee requests and tickets", announcements: "Company news, documents and policies", reports: "Exports and workforce insights", audit: "Who did what, and what needs attention", settings: "Company, roles and permissions" };
 
 const FIELDS: Record<string, [string, string, string?][]> = {
   employees: [["name", "Full name"], ["role", "Job title"], ["dept", "Department"], ["manager", "Manager"], ["email", "Email"], ["location", "Location"], ["type", "Type"], ["salary", "Monthly salary (USD)", "number"], ["status", "Status"]],
@@ -47,14 +48,31 @@ export default function Home() {
   const [payslip, setPayslip] = useState<Row | null>(null);
   const [toast, setToast] = useState("");
   const [ready, setReady] = useState(false);
+  const [command, setCommand] = useState("");
+  const [copilot, setCopilot] = useState<any[]>([{ from: "assistant", text: "Ask in Arabic or English: «رصيد إجازتي كام؟», “Explain Sara's payslip”, or “What needs approval?”" }]);
+  const [pendingAction, setPendingAction] = useState<any>(null);
+  const [waPersona, setWaPersona] = useState<"employee" | "manager">("employee");
+  const [waInput, setWaInput] = useState("");
+  const [waMessages, setWaMessages] = useState<any[]>([
+    { from: "system", text: "Integration-ready simulator — no WhatsApp message is sent from this demo." },
+    { from: "bot", text: "أهلاً Sara 👋 اكتبي: رصيد إجازتي، أو اطلبي إجازة، أو اسألي عن قسيمة الراتب." },
+  ]);
+  const [csvText, setCsvText] = useState("اسم الموظف,الإيميل,القسم,المسمى الوظيفي,الراتب,المدير,الموقع,IBAN\nAli Hassan,ali.hassan@example.com,Engineering,Frontend Engineer,3600,Omar Adel,Cairo,EG123\nMona Samy,ali.hassan@example.com,,Designer,bad,,Alexandria,\nSara Nabil,sara.nabil@novatech.example,Engineering,Senior Frontend Engineer,4800,Omar Adel,Cairo,EG999\nNo Email,,People,HR Specialist,2800,Mona Fathy,Cairo,EG555");
+  const [csvMapping, setCsvMapping] = useState<any>(null);
+  const [policyText, setPolicyText] = useState("Annual leave must be requested 5 days in advance. Requests more than 7 days need HR Manager and Finance approval within 12 hours. Probation is 3 months. Approved overtime is paid at 1.5x. Employees may work remote 2 days per week. Escalate unanswered approvals after 48 hours.");
+  const [policyRules, setPolicyRules] = useState<any>(null);
+  const [explainEmployee, setExplainEmployee] = useState("Sara Nabil");
   const db = dbs[tenantId];
   const tenant = tenants.find((t) => t.id === tenantId)!;
   const settings = db.settings[0];
+  const parsedCsv = useMemo(() => parseCsv(csvText), [csvText]);
+  const effectiveMapping = csvMapping || suggestMapping(parsedCsv.headers);
+  const importReport = useMemo(() => validateImport(parsedCsv, effectiveMapping, db.employees), [parsedCsv, effectiveMapping, db.employees]);
 
   useEffect(() => {
     const p = new URLSearchParams(location.search);
     try {
-      const saved = localStorage.getItem("peopleops-v1");
+      const saved = localStorage.getItem("peopleops-v2");
       if (saved) { const s = JSON.parse(saved); setDbs(s.dbs); setTenantId(s.tenantId); setLang(s.lang || "en"); }
     } catch { /* fresh demo */ }
     if (p.get("demo")) setRole((roles as readonly string[]).includes(p.get("demo")!) ? p.get("demo") as Role : "Admin");
@@ -62,10 +80,11 @@ export default function Home() {
     if (p.get("lang") === "ar") setLang("ar");
     setReady(true);
   }, []);
-  useEffect(() => { if (ready) localStorage.setItem("peopleops-v1", JSON.stringify({ dbs, tenantId, lang })); }, [dbs, tenantId, lang, ready]);
+  useEffect(() => { if (ready) localStorage.setItem("peopleops-v2", JSON.stringify({ dbs, tenantId, lang })); }, [dbs, tenantId, lang, ready]);
 
   const can = (v: View) => role === "Admin" || role === "HR Manager" || (role === "Manager" && !["payroll", "settings"].includes(v)) || (role === "Employee" && !["payroll", "settings", "reports", "audit", "recruitment"].includes(v));
   const canApprove = role === "Admin" || role === "HR Manager" || role === "Manager";
+  const canPayroll = role === "Admin" || role === "HR Manager";
   const say = (m: string) => { setToast(m); setTimeout(() => setToast(""), 3200); };
   const mutate = (fn: (d: DB) => DB, action?: string) => {
     setDbs((prev) => {
@@ -104,7 +123,7 @@ export default function Home() {
           <div>🎯 <b>Recruitment ATS</b><br />Pipeline from application to offer</div>
           <div>💳 <b>Configurable payroll</b><br />Components, runs and payslips</div>
           <div>🔄 <b>Lifecycle automation</b><br />Onboarding & offboarding checklists</div>
-          <div>🌍 <b>Multi-tenant</b><br />Three demo companies included</div>
+          <div>✦ <b>Command Center</b><br />Arabic Copilot, payroll confidence & WhatsApp simulator</div>
         </div>
       </section>
       <section className="right"><div className="loginbox">
@@ -152,6 +171,316 @@ export default function Home() {
   const payrollTotal = db.employees.reduce((s, e) => s + payrollLine(e, settings).net, 0);
   const present = db.attendance.filter((a) => a.status !== "Absent").length;
 
+  const confidence = payrollChecks(db.employees, settings, db.payslips, db.attendance, "December 2026");
+  const brief = morningBrief(db);
+  const effectivePolicy = policyRules || extractPolicyRules(policyText);
+  const selfEmployee = db.employees.find((e) => e.name === "Sara Nabil") || db.employees[0];
+  const isArabic = (text: string) => /[\u0600-\u06FF]/.test(text) || lang === "ar";
+
+  const answerCommand = (input: string) => {
+    const parsed = parseCommand(input, db.employees);
+    const ar = isArabic(input);
+    const employee = db.employees.find((e) => e.name === parsed.employeeName) || selfEmployee;
+    let text = "";
+    let actionView: View | undefined;
+    let pending: any = null;
+    switch (parsed.intent) {
+      case "leave_balance":
+        text = ar ? `${employee.name} لديه/لديها ${employee.leaveBalance} يوم إجازة متبقٍ. آخر طلبات: ${db.leave.filter((l) => l.employee === employee.name).map((l) => `${l.type} (${l.status})`).join("، ") || "لا توجد طلبات"}.`
+          : `${employee.name} has ${employee.leaveBalance} leave day(s) remaining.`;
+        actionView = "leave"; break;
+      case "leave_request": {
+        const days = parsed.days || 1;
+        const start = parsed.startDate || "2027-01-04";
+        const endDate = new Date(start + "T00:00:00Z"); endDate.setUTCDate(endDate.getUTCDate() + Math.max(0, days - 1));
+        const end = endDate.toISOString().slice(0, 10);
+        pending = { kind: "leave_request", employee: employee.name, days, start, end };
+        text = ar ? `جاهز أقدّم طلب إجازة ${days} يوم لـ${employee.name} من ${start} إلى ${end}. ده إجراء كتابة، أكّد قبل التنفيذ.`
+          : `Ready to request ${days} day(s) for ${employee.name}, ${start} → ${end}. This writes data, so please confirm.`;
+        break;
+      }
+      case "approve_leave": {
+        const req = db.leave.find((l) => l.status === "Pending" && (!parsed.employeeName || l.employee === parsed.employeeName));
+        if (!req) text = ar ? "لا توجد طلبات إجازة معلقة مطابقة." : "No matching pending leave request.";
+        else if (!canApprove) text = ar ? "دورك الحالي لا يسمح باعتماد الإجازات." : "Your current role cannot approve leave.";
+        else { pending = { kind: "approve_leave", leave: req }; text = ar ? `جاهز أعتمد إجازة ${req.employee} (${req.days} يوم). أكّد قبل التنفيذ.` : `Ready to approve ${req.employee}'s ${req.days}-day leave. Please confirm.`; }
+        actionView = "leave"; break;
+      }
+      case "payslip_explanation": {
+        if (!canPayroll && employee.name !== selfEmployee.name) text = ar ? "تقدر تشوف شرح قسيمة راتبك فقط في هذا الدور." : "This role can explain only your own payslip.";
+        else { const ex = explainPayslip(employee, settings); text = ar ? `${ex.summaryAr} الإجمالي ${money(ex.gross)}، الخصومات ${money(ex.deductions)}، الصافي ${money(ex.net)}.` : `${ex.summary} Gross ${money(ex.gross)}, deductions ${money(ex.deductions)}, net ${money(ex.net)}.`; setExplainEmployee(employee.name); }
+        actionView = "command"; break;
+      }
+      case "attendance_exceptions": {
+        const late = db.attendance.filter((a) => ["Late", "Absent"].includes(a.status));
+        const missing = db.employees.filter((e) => !db.attendance.some((a) => a.employee === e.name));
+        text = ar ? `استثناءات الحضور: ${late.map((a) => `${a.employee} (${a.status})`).join("، ") || "لا تأخير"}؛ و${missing.length} موظف بلا سجل حضور في الفترة التجريبية.`
+          : `Attendance exceptions: ${late.map((a) => `${a.employee} (${a.status})`).join(", ") || "none late"}; ${missing.length} employee(s) have no attendance record in the demo period.`;
+        actionView = "attendance"; break;
+      }
+      case "pending_approvals": {
+        const expenses = db.expenses.filter((x) => x.status === "Pending").length;
+        const sheets = db.timesheets.filter((x) => x.status === "Submitted").length;
+        text = ar ? `المعلّق الآن: ${pendingLeave} إجازة، ${expenses} مصروف، ${sheets} timesheet. الأولوية لطلبات الإجازة الأقرب تاريخًا.`
+          : `Waiting now: ${pendingLeave} leave, ${expenses} expense and ${sheets} timesheet approval(s).`;
+        actionView = "leave"; break;
+      }
+      case "document_expiry": {
+        const docs = db.documents.filter((d) => d.expiryDate).sort((a, b) => a.expiryDate.localeCompare(b.expiryDate));
+        text = docs.length ? (ar ? `أقرب المستندات للانتهاء: ${docs.map((d) => `${d.title} — ${d.expiryDate}`).join("؛ ")}.` : `Nearest document expiries: ${docs.map((d) => `${d.title} — ${d.expiryDate}`).join("; ")}.`)
+          : (ar ? "لا توجد تواريخ انتهاء مسجلة." : "No document expiry dates recorded.");
+        actionView = "announcements"; break;
+      }
+      case "payroll_summary":
+        text = canPayroll ? (ar ? `ملخص الرواتب: ${db.employees.length} موظف، إجمالي ${money(confidence.totals.gross)}، صافي ${money(confidence.totals.net)}، وثقة التشغيل ${confidence.score}/100 (${confidence.status}).` : `Payroll: ${db.employees.length} employees, gross ${money(confidence.totals.gross)}, net ${money(confidence.totals.net)}, confidence ${confidence.score}/100 (${confidence.status}).`)
+          : (ar ? "ملخص رواتب الشركة متاح لأدوار Admin وHR فقط." : "Company payroll summary is restricted to Admin/HR roles.");
+        actionView = "command"; break;
+      case "headcount":
+        text = ar ? `عدد الموظفين ${db.employees.length} في ${db.departments.length} أقسام. أكبر قسم: ${[...deptCounts].sort((a, b) => b.n - a.n)[0]?.name || "—"}.`
+          : `Headcount is ${db.employees.length} across ${db.departments.length} departments.`;
+        actionView = "people"; break;
+      case "morning_brief":
+        text = brief.slice(0, 3).map((x: any, i: number) => `${i + 1}. ${x.title}`).join(" · ") || "No urgent actions.";
+        actionView = "dashboard"; break;
+      default:
+        text = ar ? "مش متأكد من الطلب. جرّب: رصيد إجازتي كام؟ / اشرح مرتبي / مين اتأخر؟ / إيه مستني موافقة؟"
+          : "I could not map that safely. Try: leave balance, explain my payslip, attendance exceptions, or pending approvals.";
+    }
+    return { parsed, text, actionView, pending };
+  };
+
+  const runCopilot = (input = command) => {
+    const clean = input.trim(); if (!clean) return;
+    const result = answerCommand(clean);
+    setCopilot((prev) => [...prev, { from: "user", text: clean }, { from: "assistant", text: result.text, intent: result.parsed.intent, actionView: result.actionView }]);
+    setPendingAction(result.pending);
+    setCommand("");
+  };
+  const confirmPending = () => {
+    if (!pendingAction) return;
+    if (pendingAction.kind === "leave_request") {
+      mutate((d) => { d.leave.unshift({ id: slugId("LV"), employee: pendingAction.employee, type: "Annual", start: pendingAction.start, end: pendingAction.end, days: leaveDays(pendingAction.start, pendingAction.end) || pendingAction.days, status: "Pending", reason: "Requested via PeopleOps Copilot" }); return d; }, `Leave requested for ${pendingAction.employee}`);
+      setCopilot((prev) => [...prev, { from: "assistant", text: `✓ Submitted for approval: ${pendingAction.employee}, ${pendingAction.start} → ${pendingAction.end}.` }]);
+    }
+    if (pendingAction.kind === "approve_leave") {
+      decideLeave(pendingAction.leave, "Approved");
+      setCopilot((prev) => [...prev, { from: "assistant", text: `✓ Approved leave for ${pendingAction.leave.employee}. Balance updated.` }]);
+    }
+    setPendingAction(null);
+  };
+
+  const sendWhatsApp = (input = waInput) => {
+    const clean = input.trim(); if (!clean) return;
+    const result = answerCommand(clean);
+    setWaMessages((prev) => [...prev, { from: waPersona, text: clean }, { from: "bot", text: result.text, pending: result.pending }]);
+    if (result.pending) setPendingAction({ ...result.pending, channel: "whatsapp" });
+    setWaInput("");
+  };
+  const confirmWhatsApp = () => {
+    confirmPending();
+    setWaMessages((prev) => [...prev, { from: "bot", text: "✓ تم التنفيذ في الديمو وتسجيله في Audit Log. في الإنتاج تصل رسالة تأكيد عبر WhatsApp Business API." }]);
+  };
+
+  const importValidEmployees = () => {
+    const valid = importReport.records.filter((r: any) => r.valid);
+    if (!valid.length) return;
+    if (!confirm(`Import ${valid.length} valid employee(s) into this demo tenant?`)) return;
+    mutate((d) => {
+      d.employees = [...valid.map((r: any) => ({ id: slugId("EMP"), name: r.name, email: r.email, dept: r.dept || "People", role: r.role || "Employee", salary: r.salary || 0, allowances: Math.round((r.salary || 0) * .12), overtime: 0, bonus: 0, deductions: 0, manager: r.manager || "—", location: r.location || "Cairo", type: "Full-time", status: "Active", phone: "", iban: r.iban || "", previousSalary: r.salary || 0, joined: new Date().toISOString().slice(0, 10), leaveBalance: 21 })), ...d.employees];
+      return d;
+    }, `Migration Autopilot imported ${valid.length} employee(s)`);
+  };
+
+  const savePolicyWorkflow = () => {
+    mutate((d) => {
+      d.documents.unshift({ id: slugId("DOC"), title: `Policy workflow — ${new Date().toISOString().slice(0, 10)}`, category: "Workflow", version: "v1.0", updated: new Date().toISOString().slice(0, 10), visibility: "Managers", workflow: effectivePolicy });
+      d.notifications.unshift({ id: slugId("NTF"), title: "Policy workflow saved", detail: `${effectivePolicy.approver} → ${effectivePolicy.secondApprover} for requests over ${effectivePolicy.approvalThresholdDays} days`, time: "Just now", read: false });
+      return d;
+    }, "Policy-to-Workflow saved");
+  };
+
+
+  const MorningBriefCard = ({ compact = false }: { compact?: boolean }) => (
+    <div className="card briefcard">
+      <div className="sectionhead"><div><h3>{lang === "ar" ? "ملخص المدير الصباحي" : "Manager Morning Brief"}</h3><span className="hint">{lang === "ar" ? "أهم الإجراءات مرتبة بالأولوية" : "Prioritized actions and risks for today"}</span></div><span className="pill gold">{brief.length} actions</span></div>
+      {brief.slice(0, compact ? 4 : 8).map((item: any) => (
+        <div className="briefrow" key={item.title}>
+          <span className={`priority ${item.priority >= 90 ? "hot" : item.priority >= 78 ? "warm" : ""}`}>{item.priority}</span>
+          <span><b>{item.title}</b><small>{item.detail}</small></span>
+          <button className="btn sm" onClick={() => go(item.view as View)}>{item.action} →</button>
+        </div>
+      ))}
+      {!brief.length && <div className="empty">No urgent actions. Enjoy the calm.</div>}
+    </div>
+  );
+
+  const CopilotPanel = () => (
+    <div className="card copilot">
+      <div className="sectionhead"><div><h3>✦ PeopleOps Copilot</h3><span className="hint">Deterministic Arabic/English command parser — safe demo actions, confirmation before writes.</span></div><span className="pill blue">No LLM required</span></div>
+      <div className="chatlog">
+        {copilot.map((m, i) => <div className={`bubble ${m.from}`} key={i}><span>{m.text}</span>
+          {m.intent && <small>Intent: {m.intent}</small>}
+          {m.actionView && <button className="btn sm" onClick={() => go(m.actionView)}>Open related module →</button>}
+        </div>)}
+      </div>
+      {pendingAction && <div className="confirmbox"><b>Confirm write action</b><span>{pendingAction.kind === "leave_request" ? `Submit leave for ${pendingAction.employee}` : `Approve leave for ${pendingAction.leave?.employee}`}</span>
+        <span><button className="btn sm primary" onClick={confirmPending}>Confirm</button>{" "}<button className="btn sm" onClick={() => setPendingAction(null)}>Cancel</button></span></div>}
+      <div className="chips">
+        {["رصيد إجازتي كام؟", "عايز إجازة 3 أيام من 2027-01-04", "اشرح مرتبي", "مين اتأخر النهارده؟", "What needs approval?", "Payroll summary"].map((q) => <button key={q} onClick={() => runCopilot(q)}>{q}</button>)}
+      </div>
+      <form className="commandbar" onSubmit={(e) => { e.preventDefault(); runCopilot(); }}>
+        <input value={command} onChange={(e) => setCommand(e.target.value)} placeholder="Ask PeopleOps… اسأل بالعربي أو English" aria-label="PeopleOps command" />
+        <button className="btn primary">Run</button>
+      </form>
+    </div>
+  );
+
+  const PayrollConfidence = () => {
+    const employee = db.employees.find((e) => e.name === explainEmployee) || selfEmployee;
+    const explanation = explainPayslip(employee, settings);
+    if (!canPayroll) return <div className="card empty">Payroll Confidence Center is available to Admin and HR Manager roles. Employees can use Copilot to explain their own payslip.</div>;
+    return <div className="grid" style={{ gap: 16 }}>
+      <div className="grid g3">
+        <div className="card confidence"><span className="hint">Payroll confidence</span><div className="score">{confidence.score}<small>/100</small></div><Pill v={confidence.status} />
+          <div className="bar" style={{ marginTop: 14 }}><i style={{ width: confidence.score + "%" }} /></div>
+          <p className="hint">Pre-run checks across salary changes, bank details, duplicates, overtime, negative net and attendance gaps.</p></div>
+        <div className="card"><h3>Run totals</h3><span className="hint">December 2026 demo period</span>
+          <div className="metricrows"><span>Employees <b>{confidence.totals.employees}</b></span><span>Gross <b>{money(confidence.totals.gross)}</b></span><span>Net <b>{money(confidence.totals.net)}</b></span><span>Critical / High / Medium <b>{confidence.totals.critical} / {confidence.totals.high} / {confidence.totals.medium}</b></span></div></div>
+        <div className="card"><h3>Explain this payslip</h3><span className="hint">Plain-language breakdown</span>
+          <select className="fullselect" value={employee.name} onChange={(e) => setExplainEmployee(e.target.value)}>{db.employees.map((e) => <option key={e.id}>{e.name}</option>)}</select>
+          <p style={{ lineHeight: 1.55 }}>{lang === "ar" ? explanation.summaryAr : explanation.summary}</p>
+          <div className="metricrows">{explanation.lines.map((line: any) => <span key={line.label}>{lang === "ar" ? line.labelAr : line.label}<b>{money(line.amount)}</b></span>)}<span><b>Net</b><b>{money(explanation.net)}</b></span></div>
+        </div>
+      </div>
+      <div className="card" style={{ padding: 6 }}>
+        <div className="sectionhead" style={{ padding: "12px 14px 4px" }}><div><h3>Anomalies to fix before locking payroll</h3><span className="hint">Seeded demo risks are intentional so the checks are visible.</span></div><button className="btn sm" onClick={() => go("payroll")}>Open payroll →</button></div>
+        <table><thead><tr><th>Severity</th><th>Employee</th><th>Check</th><th>Evidence</th><th>Recommended fix</th></tr></thead>
+          <tbody>{confidence.issues.map((issue: any) => <tr key={issue.id}><td><span className={`pill ${issue.severity === "critical" ? "red" : issue.severity === "high" ? "amber" : "blue"}`}>{issue.severity}</span></td><td><b>{issue.employee || "All"}</b></td><td>{issue.title}</td><td>{issue.detail}</td><td>{issue.fix}</td></tr>)}</tbody></table>
+        {!confidence.issues.length && <div className="empty">No anomalies found. Payroll is ready to lock.</div>}
+      </div>
+    </div>;
+  };
+
+  const WhatsAppSimulator = () => (
+    <div className="grid g2">
+      <div className="phone">
+        <div className="phonehead"><span className="avatar">P</span><span><b>PeopleOps HR</b><small>Simulator · integration-ready</small></span><span className="pill green">Demo</span></div>
+        <div className="walog">
+          {waMessages.map((m, i) => <div className={`wabubble ${m.from}`} key={i}>{m.text}
+            {m.pending && pendingAction?.channel === "whatsapp" && <div className="waactions"><button onClick={confirmWhatsApp}>تأكيد ✓</button><button onClick={() => setPendingAction(null)}>إلغاء</button></div>}
+          </div>)}
+        </div>
+        <div className="chips wa">
+          {(waPersona === "employee" ? ["رصيد إجازتي كام؟", "عايز إجازة يومين من 2027-01-04", "اشرح مرتبي"] : ["إيه مستني موافقة؟", "اعتمد إجازة Sara Nabil", "مين اتأخر النهارده؟"]).map((q) => <button key={q} onClick={() => sendWhatsApp(q)}>{q}</button>)}
+        </div>
+        <form className="commandbar" onSubmit={(e) => { e.preventDefault(); sendWhatsApp(); }}>
+          <input value={waInput} onChange={(e) => setWaInput(e.target.value)} placeholder="اكتب رسالة…" aria-label="WhatsApp simulator message" />
+          <button className="btn primary">Send</button>
+        </form>
+      </div>
+      <div className="card">
+        <h3>WhatsApp-first HR</h3><span className="hint">The channel employees already open every day — simulated honestly until a WhatsApp Business API number is connected.</span>
+        <div className="tabs" style={{ margin: "16px 0" }}>
+          <button className={waPersona === "employee" ? "on" : ""} onClick={() => setWaPersona("employee")}>Employee flow</button>
+          <button className={waPersona === "manager" ? "on" : ""} onClick={() => setWaPersona("manager")}>Manager flow</button>
+        </div>
+        <div className="metricrows">
+          <span>Leave balance & request <b>Working in simulator</b></span>
+          <span>Payslip explanation <b>Working in simulator</b></span>
+          <span>Manager approval <b>Confirmation required</b></span>
+          <span>Live WhatsApp delivery <b>Roadmap: Business API + templates + opt-in</b></span>
+          <span>Identity & audit <b>Phone mapping + webhook signature in production</b></span>
+        </div>
+        <p className="hint" style={{ marginTop: 14 }}>No message leaves this browser in the demo. Production needs a verified sender, approved templates, consent/opt-out, and server-side authorization.</p>
+      </div>
+    </div>
+  );
+
+  const MigrationAutopilot = () => {
+    const fields: [string, string][] = [["name", "Full name *"], ["email", "Email *"], ["dept", "Department"], ["role", "Job title"], ["salary", "Salary"], ["manager", "Manager"], ["location", "Location"], ["iban", "IBAN"]];
+    return <div className="grid" style={{ gap: 16 }}>
+      <div className="card">
+        <div className="sectionhead"><div><h3>Migration Autopilot</h3><span className="hint">CSV is parsed locally in your browser — nothing is uploaded to a server.</span></div><span className="pill green">Private by design</span></div>
+        <div className="toolbar" style={{ marginTop: 14 }}>
+          <label className="btn">Upload CSV<input type="file" accept=".csv,text/csv" hidden onChange={(e) => { const file = e.target.files?.[0]; if (!file) return; file.text().then((text) => { setCsvText(text); setCsvMapping(null); say(`Loaded ${file.name} locally`); }); }} /></label>
+          <button className="btn" onClick={() => { setCsvMapping(null); say("Column mapping refreshed"); }}>Auto-map columns</button>
+          <span className="sp" /><span className="pill">{importReport.summary.valid}/{importReport.summary.total} valid</span>
+          <button className="btn primary" disabled={!importReport.summary.valid} onClick={importValidEmployees}>Import valid rows</button>
+        </div>
+        <textarea className="codearea" value={csvText} onChange={(e) => { setCsvText(e.target.value); setCsvMapping(null); }} aria-label="CSV data" />
+        <h3 style={{ marginTop: 18 }}>Column mapping</h3><span className="hint">Arabic and English headers are auto-detected; adjust before importing.</span>
+        <div className="mappinggrid">{fields.map(([field, label]) => <label key={field}><span>{label}</span>
+          <select value={effectiveMapping[field] || ""} onChange={(e) => setCsvMapping({ ...effectiveMapping, [field]: e.target.value })}>
+            <option value="">— Not mapped —</option>{parsedCsv.headers.map((h: string) => <option key={h} value={h}>{h}</option>)}
+          </select></label>)}</div>
+      </div>
+      <div className="grid g4">
+        {[["Rows", importReport.summary.total], ["Valid", importReport.summary.valid], ["Blocked", importReport.summary.invalid], ["Warnings", importReport.summary.warnings]].map(([label, value]) => <div className="card" key={label}><div className="hint">{label}</div><div style={{ fontSize: 28, fontWeight: 850 }}>{value}</div></div>)}
+      </div>
+      <div className="card" style={{ padding: 6 }}><table><thead><tr><th>Row</th><th>Employee</th><th>Email</th><th>Department</th><th>Salary</th><th>Validation</th></tr></thead>
+        <tbody>{importReport.records.map((r: any) => <tr key={r.rowNumber}><td>{r.rowNumber}</td><td><b>{r.name || "—"}</b><br /><span className="hint">{r.role || "No title"}</span></td><td>{r.email || "—"}</td><td>{r.dept || "—"}</td><td>{r.salary ? money(r.salary) : "—"}</td>
+          <td>{r.valid ? <span className="pill green">Ready</span> : <span className="pill red">Blocked</span>}<div className="hint">{[...r.errors, ...r.warnings].join(" · ") || "No issues"}</div></td></tr>)}</tbody></table></div>
+    </div>;
+  };
+
+  const PolicyWorkflow = () => {
+    const templates: Record<string, string> = {
+      leave: "Annual leave must be requested 5 days in advance. Requests more than 7 days need HR Manager and Finance approval within 12 hours. Escalate unanswered approvals after 48 hours.",
+      arabic: "يجب طلب الإجازة قبلها بـ ٤ أيام. الطلبات التي تزيد عن ٥ أيام تحتاج موافقة مدير الموارد البشرية والمالية خلال ٢٤ ساعة. فترة الاختبار ٣ شهور والعمل الإضافي مرة ونصف.",
+      hybrid: "Employees may work remote 2 days per week. Probation is 3 months. Overtime requires manager approval and is paid at 1.5x. Respond to requests within 24 hours.",
+    };
+    const setRule = (key: string, value: any) => setPolicyRules({ ...effectivePolicy, [key]: value });
+    return <div className="grid g2">
+      <div className="card">
+        <div className="sectionhead"><div><h3>Policy-to-Workflow</h3><span className="hint">Paste policy text; PeopleOps extracts editable rules deterministically.</span></div><span className="pill blue">Human review required</span></div>
+        <div className="chips" style={{ margin: "14px 0" }}>{Object.keys(templates).map((name) => <button key={name} onClick={() => { setPolicyText(templates[name]); setPolicyRules(null); }}>{name === "arabic" ? "سياسة عربية" : name}</button>)}</div>
+        <textarea className="codearea tall" value={policyText} onChange={(e) => { setPolicyText(e.target.value); setPolicyRules(null); }} aria-label="Policy text" />
+        <div className="formgrid" style={{ marginTop: 14 }}>
+          {[["approver", "First approver", "text"], ["secondApprover", "Second approver", "text"], ["noticeDays", "Notice days", "number"], ["approvalThresholdDays", "Second approval over (days)", "number"], ["slaHours", "Approval SLA (hours)", "number"], ["escalateAfterHours", "Escalate after (hours)", "number"], ["probationMonths", "Probation (months)", "number"], ["remoteDays", "Remote days / week", "number"]].map(([key, label, type]) => (
+            <div className="field" key={key}><label>{label}</label><input type={type} value={effectivePolicy[key]} onChange={(e) => setRule(key, type === "number" ? Number(e.target.value) : e.target.value)} /></div>
+          ))}
+        </div>
+      </div>
+      <div className="card">
+        <h3>Workflow preview</h3><span className="hint">What employees and managers will experience</span>
+        <div className="workflow">
+          <div><span>1</span><b>Employee submits request</b><small>At least {effectivePolicy.noticeDays} day(s) before leave starts</small></div>
+          <div><span>2</span><b>{effectivePolicy.approver} reviews</b><small>SLA {effectivePolicy.slaHours} hours · balance and team coverage checked</small></div>
+          <div><span>3</span><b>{effectivePolicy.secondApprover} second approval</b><small>Only when request exceeds {effectivePolicy.approvalThresholdDays} day(s)</small></div>
+          <div><span>4</span><b>Escalation + audit</b><small>Escalate after {effectivePolicy.escalateAfterHours} hours; every decision logged</small></div>
+          <div><span>5</span><b>Payroll & calendar sync</b><small>Approved leave updates balance, attendance expectations and payroll inputs</small></div>
+        </div>
+        <div className="metricrows" style={{ margin: "16px 0" }}>
+          <span>Overtime multiplier <b>{effectivePolicy.overtimeMultiplier}x</b></span>
+          <span>Probation <b>{effectivePolicy.probationMonths} months</b></span>
+          <span>Remote allowance <b>{effectivePolicy.remoteDays} day(s)/week</b></span>
+        </div>
+        <button className="btn primary" onClick={savePolicyWorkflow}>Save workflow to documents</button>
+        <p className="hint" style={{ marginTop: 12 }}>Extraction is a draft. HR must review legal wording before activation in production.</p>
+      </div>
+    </div>;
+  };
+
+  const CommandCenter = () => {
+    const cur = tab || "copilot";
+    return <div>
+      <section className="hero commandhero"><div><h2>{lang === "ar" ? "مركز قيادة PeopleOps" : "PeopleOps Command Center"}</h2>
+        <p>{lang === "ar" ? "اسأل، راجع ثقة الرواتب، جرّب واتساب، انقل بياناتك، وحوّل السياسات إلى workflows — من مكان واحد." : "Ask, verify payroll, simulate WhatsApp HR, migrate data and turn policy into workflow — from one place."}</p></div>
+        <div className="stats"><div><b>{confidence.score}/100</b><span>Payroll confidence</span></div><div><b>{brief.length}</b><span>Priority actions</span></div><div><b>{pendingLeave}</b><span>Leave approvals</span></div></div>
+      </section>
+      <div className="tabs" style={{ margin: "16px 0" }}>
+        {[["copilot", "✦ Copilot"], ["brief", "☀ Morning Brief"], ["confidence", "💳 Payroll Confidence"], ["whatsapp", "💬 WhatsApp Simulator"], ["migration", "⇪ Migration Autopilot"], ["policy", "⚙ Policy-to-Workflow"]].map(([id, label]) =>
+          <button key={id} className={cur === id ? "on" : ""} onClick={() => setTab(id)}>{label}</button>)}
+      </div>
+      {cur === "copilot" && <div className="grid g2"><CopilotPanel /><MorningBriefCard compact /></div>}
+      {cur === "brief" && <MorningBriefCard />}
+      {cur === "confidence" && <PayrollConfidence />}
+      {cur === "whatsapp" && <WhatsAppSimulator />}
+      {cur === "migration" && <MigrationAutopilot />}
+      {cur === "policy" && <PolicyWorkflow />}
+    </div>;
+  };
+
   const Dashboard = () => (
     <div className="grid" style={{ gap: 18 }}>
       <section className="hero">
@@ -163,6 +492,15 @@ export default function Home() {
         {[["👥", "Headcount", db.employees.length, "+8% this quarter", true], ["🕘", "Present today", `${present}/${db.attendance.length}`, "94% attendance", true], ["🎯", "Open roles", db.jobs.filter((j) => j.status === "Open").length, `${db.candidates.length} active candidates`, true], ["🌴", "Pending leave", pendingLeave, "Needs approval", pendingLeave === 0]].map(([ic, l, v, d, up]: any) => (
           <div className="card kpi" key={l}><div><div className="l">{l}</div><div className="v">{v}</div><span className={up ? "up" : "down"}>{d}</span></div><div className="ic">{ic}</div></div>
         ))}
+      </div>
+      <div className="grid g2">
+        <MorningBriefCard compact />
+        <div className="card confidencecta">
+          <div className="sectionhead"><div><h3>✦ Command Center</h3><span className="hint">Copilot · WhatsApp simulator · Migration · Policy workflows</span></div><span className="pill blue">New</span></div>
+          <div className="score">{confidence.score}<small>/100 payroll confidence</small></div>
+          <p className="hint">{confidence.issues.length} pre-run issue(s) found before payroll lock. Ask in Arabic or English, or open the full center.</p>
+          <div className="chips"><button onClick={() => { go("command"); setTab("copilot"); }}>رصيد إجازتي كام؟</button><button onClick={() => { go("command"); setTab("confidence"); }}>Review payroll risks</button><button onClick={() => { go("command"); setTab("whatsapp"); }}>Try WhatsApp HR</button></div>
+        </div>
       </div>
       <div className="grid g3">
         <div className="card"><h3>Headcount by department</h3><span className="hint">Live from the employee directory</span>
@@ -299,13 +637,14 @@ export default function Home() {
   const Payroll = () => {
     const cur = tab || "runs";
     return <div>
-      <Toolbar extra={<Tabs items={[["runs", "Runs"], ["payslips", "Payslips"], ["components", "Components"]]} />} />
+      <Toolbar extra={<Tabs items={[["runs", "Runs"], ["confidence", "Confidence Center"], ["payslips", "Payslips"], ["components", "Components"]]} />} />
       {cur === "runs" && <>
         <div className="hero" style={{ marginBottom: 16 }}><div><h2 style={{ fontSize: 20 }}>Next payroll</h2><p>Configurable demo rules: {settings.taxRate}% tax · {settings.socialRate}% social insurance. Country packs are added per deployment — no compliance claim is made by this demo.</p></div>
           <button className="btn primary" style={{ alignSelf: "center" }} onClick={runPayroll}>▶ Run payroll now</button></div>
         <Table coll="payrollRuns" rows={db.payrollRuns} cols={[["period", "Period"], ["employees", "Employees"], ["gross", "Gross", (r) => money(r.gross)], ["net", "Net", (r) => money(r.net)], ["date", "Date"], ["status", "Status"]]}
           actions={(r) => r.status !== "Paid" ? <button className="btn sm primary" onClick={() => mutate((d) => { d.payrollRuns = d.payrollRuns.map((x) => x.id === r.id ? { ...x, status: "Paid" } : x); return d; }, `Payroll ${r.period} marked paid`)}>Mark paid</button> : null} />
       </>}
+      {cur === "confidence" && <PayrollConfidence />}
       {cur === "payslips" && (db.payslips.length ? <Table coll="payslips" rows={db.payslips} cols={[["employee", "Employee", (r) => <Person name={r.employee} sub={r.dept} />], ["period", "Period"], ["gross", "Gross", (r) => money(r.gross)], ["deductions", "Deductions", (r) => money(r.deductions)], ["net", "Net pay", (r) => <b>{money(r.net)}</b>]]}
         actions={(r) => <button className="btn sm" onClick={() => setPayslip(r)}>View payslip</button>} />
         : <div className="card empty">No payslips yet — run payroll from the Runs tab.</div>)}
@@ -403,7 +742,7 @@ export default function Home() {
           <div className="field"><label>Interface language</label><select value={lang} onChange={(e) => setLang(e.target.value as "en" | "ar")}><option value="en">English</option><option value="ar">العربية (RTL)</option></select></div>
         </div>
         <button className="btn primary">Save settings</button>{" "}
-        <button type="button" className="btn danger" onClick={() => { localStorage.removeItem("peopleops-v1"); location.reload(); }}>Reset demo data</button>
+        <button type="button" className="btn danger" onClick={() => { localStorage.removeItem("peopleops-v2"); location.reload(); }}>Reset demo data</button>
       </form>
       <p className="hint" style={{ marginTop: 14 }}>Multi-tenancy: use the company switcher in the sidebar — each tenant keeps isolated demo data. Production uses tenant-scoped database rows and server-side authorization.</p>
     </div>
@@ -414,7 +753,7 @@ export default function Home() {
     </div>
   </div>;
 
-  const views: Record<View, () => any> = { dashboard: Dashboard, people: People, recruitment: Recruitment, lifecycle: Lifecycle, attendance: Attendance, leave: Leave, payroll: Payroll, performance: Performance, learning: Learning, assets: Assets, expenses: Expenses, helpdesk: Helpdesk, announcements: Announcements, reports: Reports, audit: Audit, settings: Settings };
+  const views: Record<View, () => any> = { dashboard: Dashboard, command: CommandCenter, people: People, recruitment: Recruitment, lifecycle: Lifecycle, attendance: Attendance, leave: Leave, payroll: Payroll, performance: Performance, learning: Learning, assets: Assets, expenses: Expenses, helpdesk: Helpdesk, announcements: Announcements, reports: Reports, audit: Audit, settings: Settings };
   const Current = views[can(view) ? view : "dashboard"];
   const navLabel = NAV.find((n) => n[0] === view)?.[2] || "Dashboard";
 

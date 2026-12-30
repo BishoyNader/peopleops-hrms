@@ -4,6 +4,7 @@ export type DB = Record<string, Row[]> & { settings: Row[] };
 const emp = (id: string, name: string, role: string, dept: string, manager: string, salary: number, status = "Active", location = "Cairo", type = "Full-time"): Row => ({
   id, name, role, dept, manager, salary, allowances: Math.round(salary * .12), overtime: 0, bonus: 0, deductions: 0,
   email: name.toLowerCase().replaceAll(" ", ".") + "@novatech.example", phone: "+20 100 000 " + id.slice(-4),
+  iban: "EG" + id.slice(-3).padStart(27, "0"), previousSalary: salary,
   status, location, type, joined: "2023-03-12", leaveBalance: 14, performance: 4.2,
 });
 
@@ -22,7 +23,10 @@ export function seedDB(company = "NovaTech", scale = 1): DB {
     emp("EMP-011", "Tarek Aziz", "Sales Lead", "Sales", "Layla Hassan", 4700 * scale, "Active", "Riyadh"),
     emp("EMP-012", "Rana Wael", "Customer Success Specialist", "Sales", "Tarek Aziz", 3100 * scale, "Probation", "Cairo"),
   ];
-  employees[2].overtime = 240; employees[3].bonus = 400; employees[10].bonus = 650;
+  employees[2].overtime = 240; employees[2].previousSalary = Math.round(employees[2].salary / 1.18); // demo: salary-change check
+  employees[3].bonus = 400; employees[3].iban = ""; // demo: missing-bank check
+  employees[10].bonus = 650; employees[10].overtime = Math.round(employees[10].salary * 0.24); // demo: overtime-spike check
+  employees[9].deductions = Math.round(employees[9].salary * 1.08); // demo: negative-net check
   return {
     employees,
     departments: [
@@ -76,7 +80,10 @@ export function seedDB(company = "NovaTech", scale = 1): DB {
       { id: "PC-5", name: "Social insurance", kind: "Deduction", formula: "Configurable % (demo 7%)", taxable: "—" },
     ],
     payrollRuns: [{ id: "PR-2026-11", period: "November 2026", status: "Paid", employees: 12, gross: 61240, net: 50880, date: "2026-11-28" }],
-    payslips: [],
+    payslips: [
+      { id: "SLIP-DEMO-1", employee: "Sara Nabil", dept: "Engineering", period: "December 2026", base: employees[2].salary, allowances: employees[2].allowances, overtime: 240, bonus: 0, gross: employees[2].salary + employees[2].allowances + 240, tax: 562, social: 336, other: 0, deductions: 898, net: employees[2].salary + employees[2].allowances - 658 },
+      { id: "SLIP-DEMO-2", employee: "Sara Nabil", dept: "Engineering", period: "December 2026", base: employees[2].salary, allowances: employees[2].allowances, overtime: 240, bonus: 0, gross: employees[2].salary + employees[2].allowances + 240, tax: 562, social: 336, other: 0, deductions: 898, net: employees[2].salary + employees[2].allowances - 658 },
+    ],
     goals: [
       { id: "G-1", employee: "Sara Nabil", goal: "Ship design-system v2", progress: 78, due: "2027-03-31", status: "On track" },
       { id: "G-2", employee: "Youssef Ali", goal: "Reduce time-to-hire to 28 days", progress: 64, due: "2027-03-31", status: "On track" },
@@ -126,6 +133,9 @@ export function seedDB(company = "NovaTech", scale = 1): DB {
       { id: "DOC-2", title: "Hybrid Work Policy", category: "Policy", version: "v1.4", updated: "2026-12-24", visibility: "All" },
       { id: "DOC-3", title: "Payroll Calendar 2027", category: "Finance", version: "v1.0", updated: "2026-12-15", visibility: "Managers" },
       { id: "DOC-4", title: "Code of Conduct", category: "Compliance", version: "v2.1", updated: "2026-11-20", visibility: "All" },
+      { id: "DOC-5", title: "Passport — Karim Samy", category: "Employee document", version: "—", updated: "2026-12-10", visibility: "HR only", employee: "Karim Samy", expiryDate: "2027-01-18" },
+      { id: "DOC-6", title: "Work permit — Tarek Aziz", category: "Employee document", version: "—", updated: "2026-12-12", visibility: "HR only", employee: "Tarek Aziz", expiryDate: "2027-02-08" },
+      { id: "DOC-7", title: "Professional certificate — Dina Khalil", category: "Employee document", version: "—", updated: "2026-12-15", visibility: "HR only", employee: "Dina Khalil", expiryDate: "2027-03-01" },
     ],
     audit: [
       { id: "AUD-1", actor: "Mona Fathy", action: "Approved leave LV-2", time: "2026-12-29 09:14" },

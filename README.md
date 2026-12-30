@@ -22,6 +22,7 @@ PeopleOps differentiates on:
 - **Lifecycle-first** — candidate → offer → onboarding checklist → assets/IT → goals → reviews → offboarding, connected rather than siloed.
 - **Beautiful, fast UX** — one workspace, instant search, approvals with badges, no page-reload workflows.
 - **Customizable by design** — configurable payroll components, leave types, roles/permissions and company settings.
+- **Command Center differentiation** — Arabic/English Copilot with confirmation before writes, Payroll Confidence checks, WhatsApp HR simulator, local CSV Migration Autopilot, Policy-to-Workflow extraction and a prioritized Manager Morning Brief. See [docs/differentiation.md](docs/differentiation.md).
 - **Honest scope** — demo mode is a working showcase with seeded browser data. Production mode adds PostgreSQL, real authentication and tenant-scoped APIs for the core HR flows; country payroll packs, SSO, mobile/biometric attendance and third-party integrations are deployment work, not claimed as already live.
 
 ## Features (working in this repo)
@@ -30,7 +31,8 @@ PeopleOps differentiates on:
 |---|---|
 | Auth & roles | Demo sign-in plus production email/password login, scrypt password hashing, hashed opaque session tokens in httpOnly cookies, server RBAC |
 | Multi-tenancy | 3 seeded demo companies in the UI; production tenants/users/employees are tenant-scoped in PostgreSQL and every API query is filtered by the authenticated tenant |
-| Dashboard | Headcount, attendance, open roles, pending leave, department chart, workforce mix, alerts |
+| Dashboard | Headcount, attendance, open roles, pending leave, department chart, workforce mix, alerts, Morning Brief and Command Center entry |
+| Command Center | Arabic/English Copilot, payroll confidence, WhatsApp simulator, migration autopilot, policy-to-workflow and morning brief |
 | People | Employee CRUD, departments, org chart, search, CSV export |
 | Recruitment (ATS) | Jobs CRUD, candidate kanban (Applied → Hired), stage moves, scores |
 | Lifecycle | Onboarding/offboarding checklists with progress and task toggling |
@@ -141,16 +143,17 @@ npm run build
 ## Architecture
 
 ```
-app/page.tsx        Showcase UI: 16 modules, demo RBAC, tenant switcher, EN/AR RTL
+app/page.tsx        Showcase UI: 17 modules incl. Command Center, demo RBAC, tenant switcher, EN/AR RTL
 app/api/            Production API routes (auth, employees, leave, attendance, payroll, audit, health)
 app/globals.css     Design system (navy/teal, cards, kanban, org chart, responsive)
 lib/seed.ts         Demo seed data: 3 tenants, 12 employees, full module data
 lib/logic.mjs       Payroll, leave-day, attendance, CSV logic (unit-tested)
+lib/differentiation.mjs Copilot parser, payroll checks, CSV validation, policy extraction, morning brief
 lib/server/         Prisma client, session auth, RBAC/tenant helpers, API utilities
 prisma/schema.prisma PostgreSQL schema: tenants, users, sessions, employees and core HR entities
 prisma/seed.mjs     Idempotent production seed (2 tenants, role users, employees)
 tests/              Node tests for business logic and security helpers
-docs/               Competitor research, Upwork offer, screenshots
+docs/               Competitor research, differentiation, go-to-market, Upwork offer, screenshots
 ```
 
 **Security model:** passwords use salted scrypt; session cookies contain a random opaque token while PostgreSQL stores only its SHA-256 hash; sessions can be revoked on logout; every production query is scoped by the authenticated user's `tenantId`; role permissions are checked in API routes, and compensation fields are hidden from users who should not see them. This is a strong foundation, not a compliance certification: production customers still need HTTPS, backups, monitoring, password-reset/invite flows, SSO/MFA as required, country payroll rules and security review.
@@ -163,6 +166,8 @@ docs/               Competitor research, Upwork offer, screenshots
 - [ ] Employee self-service mobile PWA, manager approvals inbox
 - [ ] Integrations: Google Workspace / Microsoft 365 provisioning, Slack notifications, calendar sync
 - [ ] Effective-dated employee history and approval chains (Workday-style governance, SMB-simple)
+- [x] Differentiation demo: Copilot, Payroll Confidence, WhatsApp simulator, Migration Autopilot, Policy-to-Workflow, Morning Brief
+- [ ] Connect WhatsApp Business API and wire Command Center actions to production APIs with idempotency/audit
 - [ ] AI assists: JD drafting, candidate screening summaries, policy Q&A
 
 ## License & commercial use
