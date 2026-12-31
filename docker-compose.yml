@@ -1,18 +1,18 @@
 services:
   db:
     image: postgres:16-alpine
-    container_name: sijna-postgres
+    container_name: clearcrew-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-sijna}
-      POSTGRES_USER: ${POSTGRES_USER:-sijna}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sijna_local_password}
+      POSTGRES_DB: ${POSTGRES_DB:-clearcrew}
+      POSTGRES_USER: ${POSTGRES_USER:-clearcrew}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-clearcrew_local_password}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - sijna-postgres-data:/var/lib/postgresql/data
+      - clearcrew-postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-sijna} -d $${POSTGRES_DB:-sijna}"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-clearcrew} -d $${POSTGRES_DB:-clearcrew}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -24,7 +24,7 @@ services:
     build: .
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-sijna}:${POSTGRES_PASSWORD:-sijna_local_password}@db:5432/${POSTGRES_DB:-sijna}?schema=public
+      DATABASE_URL: postgresql://${POSTGRES_USER:-clearcrew}:${POSTGRES_PASSWORD:-clearcrew_local_password}@db:5432/${POSTGRES_DB:-clearcrew}?schema=public
       SESSION_TTL_DAYS: ${SESSION_TTL_DAYS:-7}
       SEED_PASSWORD: ${SEED_PASSWORD:-}
     ports:
@@ -35,4 +35,4 @@ services:
     command: sh -c "npx prisma migrate deploy && npm run start"
 
 volumes:
-  sijna-postgres-data:
+  clearcrew-postgres-data:

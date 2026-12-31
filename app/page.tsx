@@ -74,7 +74,7 @@ export default function Home() {
   useEffect(() => {
     const p = new URLSearchParams(location.search);
     try {
-      const saved = localStorage.getItem("sijna-v2") || localStorage.getItem("peopleops-v2");
+      const saved = localStorage.getItem("clearcrew-v2") || localStorage.getItem("sijna-v2") || localStorage.getItem("peopleops-v2");
       if (saved) { const s = JSON.parse(saved); const merged = Object.fromEntries(tenants.map((t) => [t.id, { ...seedDB(t.name, t.scale), ...(s.dbs?.[t.id] || {}) }])); setDbs(merged); setTenantId(s.tenantId); setLang(s.lang || "en"); }
     } catch { /* fresh demo */ }
     if (p.get("demo")) setRole((roles as readonly string[]).includes(p.get("demo")!) ? p.get("demo") as Role : "Admin");
@@ -83,7 +83,7 @@ export default function Home() {
     setReady(true);
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => undefined);
   }, []);
-  useEffect(() => { if (ready) localStorage.setItem("sijna-v2", JSON.stringify({ dbs, tenantId, lang })); }, [dbs, tenantId, lang, ready]);
+  useEffect(() => { if (ready) localStorage.setItem("clearcrew-v2", JSON.stringify({ dbs, tenantId, lang })); }, [dbs, tenantId, lang, ready]);
 
   const can = (v: View) => role === "Admin" || role === "HR Manager" || (role === "Manager" && !["payroll", "settings"].includes(v)) || (role === "Employee" && !["payroll", "settings", "reports", "audit", "recruitment"].includes(v));
   const canApprove = role === "Admin" || role === "HR Manager" || role === "Manager";
@@ -119,7 +119,7 @@ export default function Home() {
   if (!role) return (
     <div className="login">
       <section className="left">
-        <div className="brand" dir="ltr" style={{ padding: 0 }}><div className="logo" aria-hidden="true">S</div><div><b>Sijna</b><span>HR, in order.</span></div></div>
+        <div className="brand" dir="ltr" style={{ padding: 0 }}><div className="logo" aria-hidden="true">C</div><div><b>ClearCrew</b><span>Clear people. Clear pay.</span></div></div>
         <h1>كل رحلة الموظف، في مكان واحد هادئ.</h1>
         <p>توظيف وتهيئة وحضور وإجازات ورواتب وأداء وتعلّم وأصول ودعم — لفرق مصر والمنطقة العربية، بالعربي والإنجليزي، من غير تعقيد الأنظمة العملاقة.</p>
         <div className="feats">
@@ -297,7 +297,7 @@ export default function Home() {
   const confirmPending = () => {
     if (!pendingAction) return;
     if (pendingAction.kind === "leave_request") {
-      mutate((d) => { d.leave.unshift({ id: slugId("LV"), employee: pendingAction.employee, type: "Annual", start: pendingAction.start, end: pendingAction.end, days: leaveDays(pendingAction.start, pendingAction.end) || pendingAction.days, status: "Pending", reason: "Requested via Sijna Copilot" }); return d; }, `Leave requested for ${pendingAction.employee}`);
+      mutate((d) => { d.leave.unshift({ id: slugId("LV"), employee: pendingAction.employee, type: "Annual", start: pendingAction.start, end: pendingAction.end, days: leaveDays(pendingAction.start, pendingAction.end) || pendingAction.days, status: "Pending", reason: "Requested via ClearCrew Copilot" }); return d; }, `Leave requested for ${pendingAction.employee}`);
       setCopilot((prev) => [...prev, { from: "assistant", text: `✓ Submitted for approval: ${pendingAction.employee}, ${pendingAction.start} → ${pendingAction.end}.` }]);
     }
     if (pendingAction.kind === "approve_leave") {
@@ -354,7 +354,7 @@ export default function Home() {
 
   const CopilotPanel = () => (
     <div className="card copilot">
-      <div className="sectionhead"><div><h3>✦ Sijna Copilot</h3><span className="hint">Deterministic Arabic/English command parser — safe demo actions, confirmation before writes.</span></div><span className="pill blue">No LLM required</span></div>
+      <div className="sectionhead"><div><h3>✦ ClearCrew Copilot</h3><span className="hint">Deterministic Arabic/English command parser — safe demo actions, confirmation before writes.</span></div><span className="pill blue">No LLM required</span></div>
       <div className="chatlog">
         {copilot.map((m, i) => <div className={`bubble ${m.from}`} key={i}><span>{m.text}</span>
           {m.intent && <small>Intent: {m.intent}</small>}
@@ -367,7 +367,7 @@ export default function Home() {
         {["رصيد إجازتي كام؟", "عايز إجازة 3 أيام من 2027-01-04", "اشرح مرتبي", "مين اتأخر النهارده؟", "لو زودنا المرتب 500؟", "تقويم الامتثال", "تبديل شيفت", "نبض الموظفين", "حضور من الموبايل"].map((q) => <button key={q} onClick={() => runCopilot(q)}>{q}</button>)}
       </div>
       <form className="commandbar" onSubmit={(e) => { e.preventDefault(); runCopilot(); }}>
-        <input value={command} onChange={(e) => setCommand(e.target.value)} placeholder="Ask Sijna… اسأل بالعربي أو English" aria-label="Sijna command" />
+        <input value={command} onChange={(e) => setCommand(e.target.value)} placeholder="Ask ClearCrew… اسأل بالعربي أو English" aria-label="ClearCrew command" />
         <button className="btn primary">Run</button>
       </form>
     </div>
@@ -402,7 +402,7 @@ export default function Home() {
   const WhatsAppSimulator = () => (
     <div className="grid g2">
       <div className="phone">
-        <div className="phonehead"><span className="avatar">S</span><span><b>Sijna</b><small>Simulator · integration-ready</small></span><span className="pill green">Demo</span></div>
+        <div className="phonehead"><span className="avatar">C</span><span><b>ClearCrew</b><small>Simulator · integration-ready</small></span><span className="pill green">Demo</span></div>
         <div className="walog">
           {waMessages.map((m, i) => <div className={`wabubble ${m.from}`} key={i}>{m.text}
             {m.pending && pendingAction?.channel === "whatsapp" && <div className="waactions"><button onClick={confirmWhatsApp}>تأكيد ✓</button><button onClick={() => setPendingAction(null)}>إلغاء</button></div>}
@@ -470,7 +470,7 @@ export default function Home() {
     const setRule = (key: string, value: any) => setPolicyRules({ ...effectivePolicy, [key]: value });
     return <div className="grid g2">
       <div className="card">
-        <div className="sectionhead"><div><h3>Policy-to-Workflow</h3><span className="hint">Paste policy text; Sijna extracts editable rules deterministically.</span></div><span className="pill blue">Human review required</span></div>
+        <div className="sectionhead"><div><h3>Policy-to-Workflow</h3><span className="hint">Paste policy text; ClearCrew extracts editable rules deterministically.</span></div><span className="pill blue">Human review required</span></div>
         <div className="chips" style={{ margin: "14px 0" }}>{Object.keys(templates).map((name) => <button key={name} onClick={() => { setPolicyText(templates[name]); setPolicyRules(null); }}>{name === "arabic" ? "سياسة عربية" : name}</button>)}</div>
         <textarea className="codearea tall" value={policyText} onChange={(e) => { setPolicyText(e.target.value); setPolicyRules(null); }} aria-label="Policy text" />
         <div className="formgrid" style={{ marginTop: 14 }}>
@@ -502,7 +502,7 @@ export default function Home() {
   const CommandCenter = () => {
     const cur = tab || "copilot";
     return <div>
-      <section className="hero commandhero"><div><h2>{lang === "ar" ? "مركز قيادة Sijna" : "Sijna Command Center"}</h2>
+      <section className="hero commandhero"><div><h2>{lang === "ar" ? "مركز قيادة ClearCrew" : "ClearCrew Command Center"}</h2>
         <p>{lang === "ar" ? "اسأل، راجع ثقة الرواتب، جرّب واتساب، انقل بياناتك، وحوّل السياسات إلى workflows — من مكان واحد." : "Ask, verify payroll, simulate WhatsApp HR, migrate data and turn policy into workflow — from one place."}</p></div>
         <div className="stats"><div><b>{confidence.score}/100</b><span>Payroll confidence</span></div><div><b>{brief.length}</b><span>Priority actions</span></div><div><b>{pendingLeave}</b><span>Leave approvals</span></div></div>
       </section>
@@ -792,7 +792,7 @@ export default function Home() {
           <div className="field"><label>Interface language</label><select value={lang} onChange={(e) => setLang(e.target.value as "en" | "ar")}><option value="en">English</option><option value="ar">العربية (RTL)</option></select></div>
         </div>
         <button className="btn primary">Save settings</button>{" "}
-        <button type="button" className="btn danger" onClick={() => { localStorage.removeItem("sijna-v2"); localStorage.removeItem("peopleops-v2"); location.reload(); }}>Reset demo data</button>
+        <button type="button" className="btn danger" onClick={() => { localStorage.removeItem("clearcrew-v2"); localStorage.removeItem("sijna-v2"); localStorage.removeItem("peopleops-v2"); location.reload(); }}>Reset demo data</button>
       </form>
       <p className="hint" style={{ marginTop: 14 }}>Multi-tenancy: use the company switcher in the sidebar — each tenant keeps isolated demo data. Production uses tenant-scoped database rows and server-side authorization.</p>
     </div>
@@ -810,7 +810,7 @@ export default function Home() {
   return (
     <div className="shell" dir={lang === "ar" ? "rtl" : "ltr"}>
       <aside className="sidebar">
-        <div className="brand" dir="ltr"><div className="logo" aria-hidden="true">S</div><div><b>Sijna</b><span>HR, in order.</span></div></div>
+        <div className="brand" dir="ltr"><div className="logo" aria-hidden="true">C</div><div><b>ClearCrew</b><span>Clear people. Clear pay.</span></div></div>
         <div className="tenant"><label>Company / Tenant</label>
           <select aria-label="Company or tenant" value={tenantId} onChange={(e) => { setTenantId(e.target.value); say(`Switched to ${tenants.find((t) => t.id === e.target.value)?.name}`); }}>
             {tenants.map((t) => <option key={t.id} value={t.id}>{t.name} · {t.plan}</option>)}
@@ -822,7 +822,7 @@ export default function Home() {
             {v === "audit" && unread > 0 && <span className="bdg">{unread}</span>}
           </button>))}
         </nav>
-        <div className="sidefoot">Sijna demo · data stays in your browser<br />Built with Next.js + TypeScript</div>
+        <div className="sidefoot">ClearCrew demo · data stays in your browser<br />Built with Next.js + TypeScript</div>
       </aside>
       <div className="main">
         <header className="topbar">

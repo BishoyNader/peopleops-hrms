@@ -7,7 +7,7 @@ const seedPassword = process.env.SEED_PASSWORD;
 if (!seedPassword && process.env.NODE_ENV === "production") {
   throw new Error("SEED_PASSWORD is required when seeding production");
 }
-const password = seedPassword || "SijnaDemo123!";
+const password = seedPassword || "ClearCrewDemo123!";
 if (!seedPassword) {
   console.warn("SEED_PASSWORD not set; using the documented local demo password. Change it before any real deployment.");
 }

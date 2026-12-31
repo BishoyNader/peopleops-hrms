@@ -28,7 +28,7 @@ Source: https://frappehr.com
 Nine modules (recruitment, onboarding, attendance, payroll, performance, etc.), Django-based, free core. Smaller ecosystem; polish and RTL support vary.
 Source: https://www.horilla.com
 
-## Positioning for Sijna
+## Positioning for ClearCrew
 
 | Angle | Play |
 |---|---|

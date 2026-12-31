@@ -1,4 +1,4 @@
-# Upwork offer — Sijna HRMS
+# Upwork offer — ClearCrew HRMS
 
 ## Positioning (profile / project catalog headline)
 
@@ -35,7 +35,7 @@ Everything in Growth, plus:
 
 ## Proposal copy (adapt per job post)
 
-> Hi — I build HRMS platforms like the one you described. I have a working system (Sijna) covering the full employee lifecycle: ATS pipeline, 30-day onboarding journeys, Employee Mobile PWA with QR/GPS attendance, shift swaps, leave approvals, configurable payroll with confidence checks and a simulator, Egypt/KSA compliance calendar, anonymous pulse, document vault, performance, learning, assets/IT provisioning, expenses and helpdesk — Arabic/English with RTL, roles/permissions, audit log and reports.
+> Hi — I build HRMS platforms like the one you described. I have a working system (ClearCrew) covering the full employee lifecycle: ATS pipeline, 30-day onboarding journeys, Employee Mobile PWA with QR/GPS attendance, shift swaps, leave approvals, configurable payroll with confidence checks and a simulator, Egypt/KSA compliance calendar, anonymous pulse, document vault, performance, learning, assets/IT provisioning, expenses and helpdesk — Arabic/English with RTL, roles/permissions, audit log and reports.
 >
 > Instead of starting from zero, I'd tailor this foundation to your rules (weekend, leave policy, payroll components, approval flow), which is why I can deliver a first working version in weeks, not months, at a fixed price.
 >

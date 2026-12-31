@@ -5,7 +5,7 @@
     "react": "19.1.0",
     "react-dom": "19.1.0"
   },
-  "description": "Sijna \u2014 HR, in order. A modern, Arabic/English-ready HRMS showcase for SMB and MENA teams",
+  "description": "ClearCrew \u2014 Clear people. Clear pay. A modern, Arabic/English-ready HRMS showcase for SMB and MENA teams",
   "devDependencies": {
     "@eslint/eslintrc": "^3.0.0",
     "@types/node": "^22.0.0",
@@ -19,7 +19,7 @@
   "engines": {
     "node": ">=20"
   },
-  "name": "sijna-hrms",
+  "name": "clearcrew-hrms",
   "private": true,
   "scripts": {
     "build": "prisma generate && next build",

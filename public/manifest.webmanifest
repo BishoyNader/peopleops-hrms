@@ -1,7 +1,7 @@
 {
-  "name": "Sijna — HR, in order.",
-  "short_name": "Sijna",
-  "description": "Sijna — HR, in order. Arabic/English HRMS with employee mobile self-service",
+  "name": "ClearCrew — Clear people. Clear pay.",
+  "short_name": "ClearCrew",
+  "description": "ClearCrew — Clear people. Clear pay. Arabic/English HRMS with employee mobile self-service",
   "start_url": "/?demo=Employee&view=mobile",
   "display": "standalone",
   "background_color": "#0b1f3a",
