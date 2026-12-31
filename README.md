@@ -194,3 +194,6 @@ docs/               Competitor research, differentiation, go-to-market, Upwork o
 ## License & commercial use
 
 Showcase code by **Bishoy Nader** — all rights reserved. Interested in a tailored HRMS for your company, or in licensing/customizing PeopleOps? See [docs/upwork-offer.md](docs/upwork-offer.md) for packages, or reach out via Upwork/GitHub.
+## Visual identity — Sijill al-Nas (سجلّ الناس)
+
+PeopleOps uses an Arabic-first operations-ledger identity: ink-green desk, saffron seal, ruled paper surfaces, Kufi Arabic typography, tabular numbers, and a mobile bottom navigation. The redesign preserves every demo workflow and data flow; it is a visual system, not a production-readiness claim. Screenshots: `docs/screenshots/redesign-2026-12-31/`.

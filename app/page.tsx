@@ -119,9 +119,9 @@ export default function Home() {
   if (!role) return (
     <div className="login">
       <section className="left">
-        <div className="brand" style={{ padding: 0 }}><div className="logo">P</div><div><b>PeopleOps</b><span>HRMS</span></div></div>
-        <h1>The whole employee lifecycle, in one calm workspace.</h1>
-        <p>Hiring, onboarding, attendance, leave, payroll, performance, learning, assets and helpdesk — built for SMB and MENA teams, Arabic/English and RTL-ready, without enterprise bloat.</p>
+        <div className="brand" style={{ padding: 0 }}><div className="logo">P</div><div><b>PeopleOps</b><span>سجلّ الناس · HRMS</span></div></div>
+        <h1>كل رحلة الموظف، في سجلّ واحد هادئ.</h1>
+        <p>توظيف وتهيئة وحضور وإجازات ورواتب وأداء وتعلّم وأصول ودعم — لفرق مصر والمنطقة العربية، بالعربي والإنجليزي، من غير تعقيد الأنظمة العملاقة.</p>
         <div className="feats">
           <div>🎯 <b>Recruitment ATS</b><br />Pipeline from application to offer</div>
           <div>💳 <b>Configurable payroll</b><br />Components, runs and payslips</div>
@@ -132,7 +132,7 @@ export default function Home() {
         </div>
       </section>
       <section className="right"><div className="loginbox">
-        <h2>Welcome back</h2><p>Choose a demo role to explore. No password needed — this is a showcase build with seeded data stored in your browser.</p>
+        <h2>أهلًا بعودتك</h2><p>اختر دورًا تجريبيًا للاستكشاف. لا كلمة مرور — هذه نسخة عرض ببيانات تجريبية محفوظة في متصفحك.</p>
         {(["Admin", "HR Manager", "Manager", "Employee"] as Role[]).map((r) => (
           <button key={r} className="rolecard" onClick={() => setRole(r)}>
             <span className="avatar">{initials(r)}</span>
@@ -549,8 +549,8 @@ export default function Home() {
         <div className="card"><h3>Headcount by department</h3><span className="hint">Live from the employee directory</span>
           <div className="bars">{deptCounts.map((d, i) => <div className={`col ${i === 1 ? "hot" : ""}`} key={d.name}><b>{d.n}</b><i style={{ height: `${Math.max(14, d.n * 34)}px` }} /><label>{d.name}</label></div>)}</div></div>
         <div className="card"><h3>Workforce mix</h3><span className="hint">By employment type</span>
-          <div className="donut" style={{ background: "conic-gradient(var(--teal) 0 72%, #2b5c96 72% 90%, var(--gold) 90% 100%)" }}><div><span><b>{db.employees.length}</b><span>people</span></span></div></div>
-          <div className="legend"><span><i style={{ background: "var(--teal)" }} />Full-time · 72%</span><span><i style={{ background: "#2b5c96" }} />Remote · 18%</span><span><i style={{ background: "var(--gold)" }} />Probation · 10%</span></div></div>
+          <div className="donut" style={{ background: "conic-gradient(var(--green) 0 72%, var(--desk-2) 72% 90%, var(--seal) 90% 100%)" }}><div><span><b>{db.employees.length}</b><span>people</span></span></div></div>
+          <div className="legend"><span><i style={{ background: "var(--green)" }} />Full-time · 72%</span><span><i style={{ background: "var(--desk-2)" }} />Remote · 18%</span><span><i style={{ background: "var(--seal)" }} />Probation · 10%</span></div></div>
         <div className="card"><h3>Needs attention</h3><span className="hint">Approvals and alerts</span>
           {db.notifications.slice(0, 4).map((n) => <div className="check" key={n.id}><span>{n.read ? "○" : "●"}</span><span><b>{n.title}</b><br /><span style={{ color: "var(--muted)", fontSize: 12 }}>{n.detail} · {n.time}</span></span></div>)}
           <button className="btn sm" style={{ marginTop: 12 }} onClick={() => go("leave")}>Review approvals →</button></div>
@@ -810,13 +810,13 @@ export default function Home() {
   return (
     <div className="shell" dir={lang === "ar" ? "rtl" : "ltr"}>
       <aside className="sidebar">
-        <div className="brand"><div className="logo">P</div><div><b>PeopleOps</b><span>HRMS</span></div></div>
+        <div className="brand"><div className="logo">P</div><div><b>PeopleOps</b><span>سجلّ الناس · HRMS</span></div></div>
         <div className="tenant"><label>Company / Tenant</label>
-          <select value={tenantId} onChange={(e) => { setTenantId(e.target.value); say(`Switched to ${tenants.find((t) => t.id === e.target.value)?.name}`); }}>
+          <select aria-label="Company or tenant" value={tenantId} onChange={(e) => { setTenantId(e.target.value); say(`Switched to ${tenants.find((t) => t.id === e.target.value)?.name}`); }}>
             {tenants.map((t) => <option key={t.id} value={t.id}>{t.name} · {t.plan}</option>)}
           </select></div>
         <nav className="nav">{NAV.filter(([v]) => can(v)).map(([v, ic, label]) => (
-          <button key={v} className={view === v ? "on" : ""} onClick={() => go(v)}>
+          <button key={v} className={view === v ? "on" : ""} aria-current={view === v ? "page" : undefined} onClick={() => go(v)}>
             <span className="ic">{ic}</span>{t(label)}
             {v === "leave" && pendingLeave > 0 && <span className="bdg">{pendingLeave}</span>}
             {v === "audit" && unread > 0 && <span className="bdg">{unread}</span>}
@@ -827,18 +827,21 @@ export default function Home() {
       <div className="main">
         <header className="topbar">
           <div><h1>{t(navLabel)}</h1><div className="sub">{SUB[view]}</div></div>
-          <label className="search">🔍<input placeholder="Search this module…" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
+          <label className="search">🔍<input aria-label="Search this module" placeholder="Search this module…" value={query} onChange={(e) => setQuery(e.target.value)} /></label>
           <button className="btn" onClick={() => setLang(lang === "en" ? "ar" : "en")}>{lang === "en" ? "العربية" : "English"}</button>
           <button className="iconbtn" onClick={() => go("audit")} aria-label="Notifications">🔔{unread > 0 && <span className="dot" />}</button>
-          <select className="rolepick" value={role} onChange={(e) => { setRole(e.target.value as Role); go("dashboard"); }}>
+          <select className="rolepick" aria-label="Demo role" value={role} onChange={(e) => { setRole(e.target.value as Role); go("dashboard"); }}>
             {roles.map((r) => <option key={r}>{r}</option>)}
           </select>
           <span className="avatar">{initials(role)}</span>
-          <button className="btn" onClick={() => setRole(null)}>Sign out</button>
+          <button className="btn signout" onClick={() => setRole(null)}>Sign out</button>
         </header>
         <main className="content"><Current /></main>
       </div>
 
+      <nav className="mobilenav" aria-label="Primary">{NAV.filter(([v]) => can(v)).map(([v, ic, label]) => (
+        <button key={v} className={view === v ? "on" : ""} aria-current={view === v ? "page" : undefined} onClick={() => go(v)}><span className="ic" aria-hidden="true">{ic}</span>{t(label)}</button>))}
+      </nav>
       {modal && <div className="modalwrap" onClick={() => setModal(null)}><div className="modal" onClick={(e) => e.stopPropagation()}>
         <h2>{modal.row ? "Edit" : "Add"} {modal.coll.replace(/s$/, "")}</h2><div className="hint">Saved instantly to this tenant&apos;s demo data and written to the audit log.</div>
         <form onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); const values: Row = {};
