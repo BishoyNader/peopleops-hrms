@@ -5,7 +5,7 @@
     "react": "19.1.0",
     "react-dom": "19.1.0"
   },
-  "description": "PeopleOps \u2014 a modern, Arabic/English-ready HRMS showcase for SMB and MENA teams",
+  "description": "Sijna \u2014 HR, in order. A modern, Arabic/English-ready HRMS showcase for SMB and MENA teams",
   "devDependencies": {
     "@eslint/eslintrc": "^3.0.0",
     "@types/node": "^22.0.0",
@@ -19,7 +19,7 @@
   "engines": {
     "node": ">=20"
   },
-  "name": "peopleops-hrms",
+  "name": "sijna-hrms",
   "private": true,
   "scripts": {
     "build": "prisma generate && next build",

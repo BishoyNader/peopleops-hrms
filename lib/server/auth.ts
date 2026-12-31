@@ -3,7 +3,7 @@ import { prisma, isDatabaseConfigured } from "./db";
 import { ApiError } from "./http";
 import { createSessionToken, hasPermission, hashSessionToken } from "./security.mjs";
 
-export const SESSION_COOKIE = "peopleops_session";
+export const SESSION_COOKIE = "sijna_session";
 
 function sessionTtlMs() {
   const days = Number(process.env.SESSION_TTL_DAYS ?? 7);

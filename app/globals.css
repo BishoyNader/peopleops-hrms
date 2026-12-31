@@ -1,4 +1,4 @@
-/* PeopleOps visual identity: "Sijill al-Nas" — an Arabic operations ledger.
+/* Sijna visual identity — English-only brand, Arabic/English operations desk.
    Ink-green desk, saffron seal, ruled paper surfaces, one memorable seal mark.
    Design guidance: Anthropic frontend-design + UI UX Pro Max + Vercel guidelines. */
 :root{
@@ -26,7 +26,7 @@ a{color:var(--blue)}
 /* Sidebar: the operations desk */
 .sidebar{width:262px;flex:0 0 262px;background:var(--desk);color:#dce8df;display:flex;flex-direction:column;
   position:sticky;top:0;height:100vh;overflow:auto;border-inline-end:4px solid var(--seal)}
-.brand{padding:24px 22px 16px;display:flex;gap:13px;align-items:center}
+.brand{padding:24px 22px 16px;display:flex;gap:13px;align-items:center;direction:ltr;text-align:left}
 .logo{width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;color:var(--desk);font-weight:900;font-size:21px;
   background:var(--seal);clip-path:polygon(50% 0,63% 12%,82% 7%,88% 25%,100% 38%,93% 55%,100% 72%,86% 82%,82% 100%,64% 93%,50% 100%,36% 93%,18% 100%,14% 82%,0 72%,7% 55%,0 38%,12% 25%,18% 7%,37% 12%)}
 .brand b{color:#fff;font-size:19px;display:block;line-height:1.2}

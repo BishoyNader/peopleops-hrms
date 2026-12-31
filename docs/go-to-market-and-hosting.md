@@ -1,4 +1,4 @@
-# PeopleOps HRMS — Go-to-Market, Hosting, Payments, and Pricing
+# Sijna HRMS — Go-to-Market, Hosting, Payments, and Pricing
 
 **Prepared:** 30 December 2026  
 **Currency:** USD unless stated otherwise  
@@ -10,7 +10,7 @@
 
 ## 1. Executive recommendation
 
-Do **not** position PeopleOps as “another ZenHR” or “SAP for small companies.” The current product is a strong, customizable HRMS foundation with broad module coverage, but production auth, database tenancy, payroll localization, biometric/mobile attendance, integrations, security operations, and customer support still need to be hardened before it can be sold as a mature SaaS.
+Do **not** position Sijna as “another ZenHR” or “SAP for small companies.” The current product is a strong, customizable HRMS foundation with broad module coverage, but production auth, database tenancy, payroll localization, biometric/mobile attendance, integrations, security operations, and customer support still need to be hardened before it can be sold as a mature SaaS.
 
 The fastest credible route to revenue is:
 
@@ -46,13 +46,13 @@ Claims to avoid until implemented and verified:
 
 ZenHR is the closest regional benchmark. Its FAQ says prices **start at $8 per user/month, billed annually**, with bulk discounts by full-time employee count; companies with at least 100 full-time employees pay a one-time implementation/training fee, while smaller companies do not. Its pricing page itself is quote-based by headcount, countries, and bundle. ZenATS recruitment and ZenPE performance may be priced as add-ons, so the $8 starting figure should not be treated as an all-modules price. Source checked 30 Dec 2026: [ZenHR FAQ](https://www.zenhr.com/en/faqs); bundle/add-on summary checked against ZenHR's site on 28 Dec 2026: [Beoblo comparison](https://beoblo.ai/sa/en/compare/beoblo-vs-zenhr/).
 
-**Implication for PeopleOps:** A managed price of **$4–$6 per employee/month** is defensible only if the included modules, payroll scope, support, and minimum monthly fee are explicit. Do not undercut ZenHR to $1–$2: hosting is cheap, but onboarding, payroll questions, data corrections, and support are not.
+**Implication for Sijna:** A managed price of **$4–$6 per employee/month** is defensible only if the included modules, payroll scope, support, and minimum monthly fee are explicit. Do not undercut ZenHR to $1–$2: hosting is cheap, but onboarding, payroll questions, data corrections, and support are not.
 
 ### 2.2 SAP SuccessFactors
 
 SAP is an enterprise, modular benchmark, not a direct SMB price competitor. Public December 2026 summaries of SAP list prices report Employee Central around **$4.38/user/month at the 5,001–10,000-user tier** or **$6.30/user/month** in another published tier, with modules such as Learning, Performance & Goals, Compensation, recruiting, and payroll priced separately; full-suite and implementation pricing are quote/partner based. Third-party full-suite estimates of roughly **$28–$38 per employee/month** are not SAP quotes and should never be presented as official SAP pricing. Sources checked 30 Dec 2026: [Pin pricing guide](https://www.pin.com/blog/sap-successfactors-pricing/), [HR.software review](https://www.hr.software/reviews/sap-successfactors).
 
-**Implication for PeopleOps:** Do not compete on “more modules than SAP.” Compete on:
+**Implication for Sijna:** Do not compete on “more modules than SAP.” Compete on:
 
 - weeks rather than months to first usable deployment;
 - Arabic/RTL and MENA working patterns by default;
@@ -63,14 +63,14 @@ SAP is an enterprise, modular benchmark, not a direct SMB price competitor. Publ
 
 ### 2.3 Price anchor summary
 
-| Benchmark | Public signal | How PeopleOps should use it |
+| Benchmark | Public signal | How Sijna should use it |
 |---|---:|---|
-| ZenHR | From $8/user/month annually; quote by bundle/headcount/countries | Managed PeopleOps at $4–$6/employee/month with minimums and narrower compliance scope |
-| SAP Employee Central | About $4.38–$6.30/user/month depending on tier; other modules extra | Shows core HR alone is not the whole suite cost; do not compare PeopleOps all-in to EC alone |
+| ZenHR | From $8/user/month annually; quote by bundle/headcount/countries | Managed Sijna at $4–$6/employee/month with minimums and narrower compliance scope |
+| SAP Employee Central | About $4.38–$6.30/user/month depending on tier; other modules extra | Shows core HR alone is not the whole suite cost; do not compare Sijna all-in to EC alone |
 | SAP full suite | Quote-based; third-party estimates roughly $28–$38/employee/month **(estimate, not official)** | Enterprise total-cost anchor only |
-| PeopleOps custom deployment | Recommended $2,900–$7,500 setup depending on scope | Main near-term offer |
-| PeopleOps managed SaaS | Recommended $4–$6/employee/month plus setup and minimum | Later recurring-revenue offer |
-| PeopleOps source/white-label | Recommended $12,000–$25,000+ license | Protect IP; sell rarely |
+| Sijna custom deployment | Recommended $2,900–$7,500 setup depending on scope | Main near-term offer |
+| Sijna managed SaaS | Recommended $4–$6/employee/month plus setup and minimum | Later recurring-revenue offer |
+| Sijna source/white-label | Recommended $12,000–$25,000+ license | Protect IP; sell rarely |
 
 ---
 
@@ -97,7 +97,7 @@ These prices intentionally sit above the earlier demo-oriented $1,800/$2,800/$4,
 - 20% at production go-live.
 - Change requests at **$45/hour** or a fixed quote; Bishoy's established contract range is $35–$50/hour, so $45 is a sensible public midpoint.
 - Hosting, domain, email, SMS/WhatsApp, biometric devices, and third-party licenses are **paid directly by the customer** in the customer's own accounts wherever possible.
-- Code ownership: customer owns customer-specific configuration/data and receives a license to use the deployed application. Full source transfer is included only if expressly stated; otherwise use Offer C pricing. If “full code ownership” is promised on Upwork, define whether that means the customized deployment code, the underlying PeopleOps platform, or both.
+- Code ownership: customer owns customer-specific configuration/data and receives a license to use the deployed application. Full source transfer is included only if expressly stated; otherwise use Offer C pricing. If “full code ownership” is promised on Upwork, define whether that means the customized deployment code, the underlying Sijna platform, or both.
 
 ### Optional care plan after go-live
 
@@ -173,7 +173,7 @@ Bishoy pays and manages hosting, database, storage, email, monitoring, and backu
 - Licensee pays all hosting, database, email, storage, monitoring, payment, and third-party costs.
 - No SLA unless a separate support agreement is signed.
 - Source delivery through a private repository after payment clears; remove secrets, demo credentials, customer data, and unrelated projects.
-- Include a license file that distinguishes PeopleOps platform IP, customer modifications, open-source dependencies, and trademarks.
+- Include a license file that distinguishes Sijna platform IP, customer modifications, open-source dependencies, and trademarks.
 
 **Guardrail:** Do not sell source for $2,000–$5,000 to “get a client.” That underprices the asset and creates a permanent competitor/support burden.
 
@@ -202,7 +202,7 @@ Why:
 
 ### 4.2 Vendor price table
 
-| Layer | Vendor / plan | Published price signal | Notes for PeopleOps |
+| Layer | Vendor / plan | Published price signal | Notes for Sijna |
 |---|---|---:|---|
 | App hosting | Vercel Pro | $20/month, 1 deploying seat + $20 usage credit; extra developer seats $20/month | Good default for Next.js; watch function/transfer usage and set spend alerts. Source: [Vercel pricing](https://vercel.com/pricing), checked 30 Dec 2026; Dec 2026 Pro update: [Vercel blog](https://vercel.com/blog/new-pro-pricing-plan) |
 | Database | Neon Launch | No monthly minimum; $0.106/CU-hour, $0.35/GB-month storage, 500 GB transfer/project then $0.09/GB | Small always-on 0.25 CU is about $19.35/month before storage; scale-to-zero can reduce small-tenant cost. Source: [Neon plans](https://neon.com/docs/introduction/plans), checked 30 Dec 2026 |
@@ -335,7 +335,7 @@ Confirm before launch:
 
 Lemon Squeezy historically charged **5% + $0.50**, plus surcharges such as 1.5% international, 1.5% PayPal, and 0.5% subscriptions, with 1% non-US bank payout fees. However, December 2026 reports say new store sign-ups closed on 16 Nov 2026 and processing stops on 31 Mar 2027 as Stripe folds it into Managed Payments. Sources checked 30 Dec 2026: [Lemon Squeezy pricing guide](https://goodpay.dev/articles/lemon-squeezy-pricing/), [Paddle/Lemon Egypt guide](https://foundlie.com/blog/paddle-and-lemon-squeezy-for-sellers-in-egypt).
 
-**Decision:** Do not start a new PeopleOps billing system on Lemon Squeezy.
+**Decision:** Do not start a new Sijna billing system on Lemon Squeezy.
 
 ### 6.5 Payoneer
 
@@ -503,7 +503,7 @@ Avoid initially:
 
 ### 8.3 LinkedIn positioning
 
-Bishoy's LinkedIn must remain discreet about job searching and must not imply Altibbi endorsement. Position PeopleOps as a product/building-in-public and engineering capability, not as a desperate sales pitch.
+Bishoy's LinkedIn must remain discreet about job searching and must not imply Altibbi endorsement. Position Sijna as a product/building-in-public and engineering capability, not as a desperate sales pitch.
 
 Content pillars:
 
@@ -616,7 +616,7 @@ Continue SaaS only if:
 - no unresolved payroll/data-security incidents;
 - customers renew or expand.
 
-Otherwise, keep PeopleOps as a high-ticket custom deployment asset.
+Otherwise, keep Sijna as a high-ticket custom deployment asset.
 
 ---
 
@@ -690,7 +690,7 @@ Bishoy is employed and job-searching discreetly. Before selling publicly:
 | Internal source license | $12,000 | Maintenance 20%/year | Licensee |
 | Agency white-label license | $25,000 | Maintenance 20%/year | Licensee |
 
-**Recommended first sale:** one Growth custom deployment at $4,800, customer-owned hosting, $299/month care plan after go-live, paid discovery credited toward setup. That is the cleanest path to revenue without pretending PeopleOps is already a mature SaaS.
+**Recommended first sale:** one Growth custom deployment at $4,800, customer-owned hosting, $299/month care plan after go-live, paid discovery credited toward setup. That is the cleanest path to revenue without pretending Sijna is already a mature SaaS.
 
 ---
 

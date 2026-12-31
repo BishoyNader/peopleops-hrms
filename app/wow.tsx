@@ -54,8 +54,8 @@ export function MobileApp({ db, lang, role, mutate, go, say }: any) {
     <div className="mobilephone">
       <div className="mobilenotch" />
       {!unlocked ? <div className="mobilelock">
-        <div className="logo" style={{ width: 58, height: 58, fontSize: 26 }}>P</div>
-        <h2>PeopleOps</h2><p>{lang === "ar" ? "ادخل بالبصمة أو Face ID" : "Unlock with Face ID, fingerprint or passkey"}</p>
+        <div className="logo" style={{ width: 58, height: 58, fontSize: 26 }}>S</div>
+        <h2>Sijna</h2><p>{lang === "ar" ? "ادخل بالبصمة أو Face ID" : "Unlock with Face ID, fingerprint or passkey"}</p>
         <button className="faceid" onClick={() => { setUnlocked(true); say("Passkey simulator unlocked"); }}>◉</button>
         <button className="btn primary" onClick={() => setUnlocked(true)}>{lang === "ar" ? "محاكاة الدخول بالبصمة" : "Simulate biometric unlock"}</button>
         <small>Simulator only — production uses WebAuthn/passkeys bound to the employee device.</small>
@@ -197,7 +197,7 @@ export function ComplianceCalendar({ db, role, mutate }: any) {
       {role !== "Employee" && item.status !== "Done" && <button className="btn sm primary" style={{ marginTop: 12 }} onClick={() => mutate((d: any) => { d.complianceItems = d.complianceItems.map((x: Row) => x.id === item.id ? { ...x, status: "Done" } : x); return d; }, `Compliance item completed: ${item.title}`)}>Mark done</button>}
       {item.status === "Done" && <div style={{ marginTop: 12 }}><Pill v="Done" /></div>}
     </div>)}</div>
-    <p className="hint" style={{ color: "var(--muted)" }}>Demo calendar with configurable items. Production country packs must be reviewed by local HR/legal advisors; PeopleOps does not claim legal advice.</p>
+    <p className="hint" style={{ color: "var(--muted)" }}>Demo calendar with configurable items. Production country packs must be reviewed by local HR/legal advisors; Sijna does not claim legal advice.</p>
   </div>;
 }
 
@@ -208,7 +208,7 @@ export function ShiftSwaps({ db, mutate, canApprove }: any) {
     return d;
   }, `Shift swap requested by ${employee}`);
   return <div className="grid" style={{ gap: 16 }}>
-    <div className="card"><Head title="Shift Swap Marketplace" hint="Employees offer a shift; PeopleOps ranks suitable colleagues by department, manager, location, attendance and overtime/rest risk." badge={<Pill v="Manager approval" />} />
+    <div className="card"><Head title="Shift Swap Marketplace" hint="Employees offer a shift; Sijna ranks suitable colleagues by department, manager, location, attendance and overtime/rest risk." badge={<Pill v="Manager approval" />} />
       <div className="toolbar" style={{ marginTop: 14 }}><select className="rolepick" value={employee} onChange={(e) => setEmployee(e.target.value)}>{db.employees.map((e: Row) => <option key={e.id}>{e.name}</option>)}</select>
         <button className="btn primary" onClick={create}>Offer my Thu support shift</button></div>
     </div>

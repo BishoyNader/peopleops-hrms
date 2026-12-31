@@ -1,8 +1,8 @@
-# PeopleOps HRMS
+# Sijna — HR, in order.
 
 **The whole employee lifecycle in one calm workspace — built for SMB and MENA teams.**
 
-PeopleOps is a modern HRMS built with **Next.js + TypeScript**: hiring, onboarding, attendance, leave, payroll, performance, learning, assets/IT, expenses and helpdesk in a single, fast, Arabic/English-ready product. It has two explicit modes: a zero-setup **demo mode** for sales/showcase use, and a **production foundation** backed by PostgreSQL + Prisma, hashed passwords, server-side sessions, tenant isolation and API-level RBAC. It is designed as a **customizable foundation** that can be tailored to a company's country rules, workflows and branding — not as a clone of any enterprise suite.
+**Sijna — HR, in order.** Sijna is a modern HRMS built with **Next.js + TypeScript**: hiring, onboarding, attendance, leave, payroll, performance, learning, assets/IT, expenses and helpdesk in a single, fast, Arabic/English-ready product. It has two explicit modes: a zero-setup **demo mode** for sales/showcase use, and a **production foundation** backed by PostgreSQL + Prisma, hashed passwords, server-side sessions, tenant isolation and API-level RBAC. It is designed as a **customizable foundation** that can be tailored to a company's country rules, workflows and branding — not as a clone of any enterprise suite.
 
 ![Dashboard](docs/screenshots/dashboard.svg)
 
@@ -18,11 +18,11 @@ PeopleOps is a modern HRMS built with **Next.js + TypeScript**: hiring, onboardi
 
 ![Pulse and Document Vault](docs/screenshots/pulse-vault.svg)
 
-## Why PeopleOps
+## Why Sijna
 
 Enterprise HR suites (Workday, Rippling) are powerful but heavy and priced for large organizations. SMB tools (BambooHR, Zoho People) are friendly but often need add-ons for payroll, IT provisioning or regional rules. Open-source HRMS options (Frappe HR, Horilla) are broad but usually require self-hosting and customization effort.
 
-PeopleOps differentiates on:
+Sijna differentiates on:
 
 - **MENA/SMB fit** — Arabic/English UI with RTL layout, Fri–Sat weekend default, multi-currency settings, regional locations.
 - **Lifecycle-first** — candidate → offer → onboarding checklist → assets/IT → goals → reviews → offboarding, connected rather than siloed.
@@ -69,7 +69,7 @@ PeopleOps differentiates on:
 
 ## Honest comparison
 
-| Capability | PeopleOps (this repo) | Rippling | BambooHR | Workday | Zoho People | Frappe HR / Horilla |
+| Capability | Sijna (this repo) | Rippling | BambooHR | Workday | Zoho People | Frappe HR / Horilla |
 |---|---|---|---|---|---|---|
 | Core HR + directory | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | ATS pipeline | ✅ | ✅ | ✅ | ✅ | Add-on | ✅ |
@@ -110,7 +110,7 @@ npm run build
 npm start
 ```
 
-Seeded local logins (tenant slug `novatech`): `admin@novatech.example`, `hr@novatech.example`, `manager@novatech.example`, `employee@novatech.example`. Their password is `SEED_PASSWORD`; if it is unset outside production, the seed script uses the documented local demo password `PeopleOpsDemo123!` and prints a warning. **Change/rotate seeded passwords before exposing any deployment.**
+Seeded local logins (tenant slug `novatech`): `admin@novatech.example`, `hr@novatech.example`, `manager@novatech.example`, `employee@novatech.example`. Their password is `SEED_PASSWORD`; if it is unset outside production, the seed script uses the documented local demo password `SijnaDemo123!` and prints a warning. **Change/rotate seeded passwords before exposing any deployment.**
 
 Production-like container run:
 
@@ -193,7 +193,7 @@ docs/               Competitor research, differentiation, go-to-market, Upwork o
 
 ## License & commercial use
 
-Showcase code by **Bishoy Nader** — all rights reserved. Interested in a tailored HRMS for your company, or in licensing/customizing PeopleOps? See [docs/upwork-offer.md](docs/upwork-offer.md) for packages, or reach out via Upwork/GitHub.
-## Visual identity — Sijill al-Nas (سجلّ الناس)
+Showcase code by **Bishoy Nader** — all rights reserved. Interested in a tailored HRMS for your company, or in licensing/customizing Sijna? See [docs/upwork-offer.md](docs/upwork-offer.md) for packages, or reach out via Upwork/GitHub.
+## Visual identity — Sijna
 
-PeopleOps uses an Arabic-first operations-ledger identity: ink-green desk, saffron seal, ruled paper surfaces, Kufi Arabic typography, tabular numbers, and a mobile bottom navigation. The redesign preserves every demo workflow and data flow; it is a visual system, not a production-readiness claim. Screenshots: `docs/screenshots/redesign-2026-12-31/`.
+Sijna uses an English-only brand and the tagline “HR, in order.” It uses an Arabic/English operations-desk identity: ink-green desk, saffron seal, ruled paper surfaces, Kufi Arabic typography, tabular numbers, and a mobile bottom navigation. The redesign preserves every demo workflow and data flow; it is a visual system, not a production-readiness claim. Screenshots: `docs/screenshots/redesign-2026-12-31/`.
