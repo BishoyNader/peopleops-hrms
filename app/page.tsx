@@ -1,5 +1,13 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
+import NumberFlow, { type Format } from "@number-flow/react";
+import dynamic from "next/dynamic";
+/* dnd kit only loads when the Recruitment pipeline is opened. */
+const CandidateKanban = dynamic(() => import("./kanban"), {
+  ssr: false,
+  loading: () => <div className="card empty">Loading pipeline…</div>,
+});
 import { seedDB, tenants, roles, type DB, type Role, type Row } from "@/lib/seed";
 import { money, payrollLine, leaveDays, attendanceHours, completion, slugId, toCsv } from "@/lib/logic.mjs";
 import { parseCommand, explainPayslip, payrollChecks, parseCsv, suggestMapping, validateImport, extractPolicyRules, morningBrief } from "@/lib/differentiation.mjs";
@@ -37,6 +45,19 @@ const FIELDS: Record<string, [string, string, string?][]> = {
 const initials = (n: string) => n.split(" ").map((x) => x[0]).slice(0, 2).join("").toUpperCase();
 const pillCls = (s: string) => /active|approved|paid|present|published|resolved|hired|provisioned|on track|available/i.test(s) ? "green" : /pending|probation|late|draft|at risk|in progress|submitted|mandatory/i.test(s) ? "amber" : /rejected|high/i.test(s) ? "red" : /remote|interview|offer|360/i.test(s) ? "blue" : "";
 const Pill = ({ v }: { v: any }) => <span className={`pill ${pillCls(String(v))}`}>{String(v)}</span>;
+
+/* Motion (MIT) easing — cubic-bezier curves in the spirit of Bézier Easing
+   references (easeOutQuint / easeInOutCubic); no extra package needed.
+   All motion is wrapped in <MotionConfig reducedMotion="user">, and
+   NumberFlow respects the OS reduced-motion preference by default. */
+const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
+const EASE_IN_OUT: [number, number, number, number] = [0.65, 0, 0.35, 1];
+const USD: Format = { style: "currency", currency: "USD", maximumFractionDigits: 0 };
+/* NumberFlow (MIT): KPI numbers roll to their new value when data changes.
+   Western numerals (en-US) to match the rest of the UI in both languages. */
+const Num = ({ value, format }: { value: number; format?: Format }) => (
+  <NumberFlow value={value} locales="en-US" format={format} />
+);
 
 export default function Home() {
   const [role, setRole] = useState<Role | null>(null);
@@ -117,6 +138,7 @@ export default function Home() {
   const delRow = (coll: string, row: Row) => { if (confirm(`Delete ${row.name || row.title || row.id}?`)) mutate((d) => { d[coll] = d[coll].filter((r) => r.id !== row.id); return d; }, "Record deleted"); };
 
   if (!role) return (
+    <MotionConfig reducedMotion="user">
     <div className="login">
       <section className="left">
         <div className="brand" dir="ltr" style={{ padding: 0 }}><div className="logo" aria-hidden="true">C</div><div><b>ClearCrew</b><span>Clear people. Clear pay.</span></div></div>
@@ -133,15 +155,19 @@ export default function Home() {
       </section>
       <section className="right"><div className="loginbox">
         <h2>أهلًا بعودتك</h2><p>اختر دورًا تجريبيًا للاستكشاف. لا كلمة مرور — هذه نسخة عرض ببيانات تجريبية محفوظة في متصفحك.</p>
-        {(["Admin", "HR Manager", "Manager", "Employee"] as Role[]).map((r) => (
-          <button key={r} className="rolecard" onClick={() => setRole(r)}>
+        {(["Admin", "HR Manager", "Manager", "Employee"] as Role[]).map((r, i) => (
+          <motion.button key={r} className="rolecard" onClick={() => setRole(r)}
+            initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.38, delay: 0.08 + i * 0.07, ease: EASE_OUT }}
+            whileHover={{ y: -2 }} whileTap={{ scale: 0.99 }}>
             <span className="avatar">{initials(r)}</span>
             <span><b>{r}</b><span>{r === "Admin" ? "Full access incl. payroll & settings" : r === "HR Manager" ? "People operations end to end" : r === "Manager" ? "Team, approvals, performance" : "Self-service view"}</span></span>
-          </button>
+          </motion.button>
         ))}
         <p style={{ fontSize: 12.5 }}>Demo data only. Production deployments add real authentication, a database and country payroll rules.</p>
       </div></section>
     </div>
+    </MotionConfig>
   );
 
   const t = (s: string) => lang === "ar" ? (AR[s] || s) : s;
@@ -379,7 +405,7 @@ export default function Home() {
     if (!canPayroll) return <div className="card empty">Payroll Confidence Center is available to Admin and HR Manager roles. Employees can use Copilot to explain their own payslip.</div>;
     return <div className="grid" style={{ gap: 16 }}>
       <div className="grid g3">
-        <div className="card confidence"><span className="hint">Payroll confidence</span><div className="score">{confidence.score}<small>/100</small></div><Pill v={confidence.status} />
+        <div className="card confidence"><span className="hint">Payroll confidence</span><div className="score"><span dir="ltr"><Num value={confidence.score} /><small>/100</small></span></div><Pill v={confidence.status} />
           <div className="bar" style={{ marginTop: 14 }}><i style={{ width: confidence.score + "%" }} /></div>
           <p className="hint">Pre-run checks across salary changes, bank details, duplicates, overtime, negative net and attendance gaps.</p></div>
         <div className="card"><h3>Run totals</h3><span className="hint">December 2026 demo period</span>
@@ -502,9 +528,9 @@ export default function Home() {
   const CommandCenter = () => {
     const cur = tab || "copilot";
     return <div>
-      <section className="hero commandhero"><div><h2>{lang === "ar" ? "مركز قيادة ClearCrew" : "ClearCrew Command Center"}</h2>
+      <section className="hero commandhero beam"><div><h2>{lang === "ar" ? "مركز قيادة ClearCrew" : "ClearCrew Command Center"}</h2>
         <p>{lang === "ar" ? "اسأل، راجع ثقة الرواتب، جرّب واتساب، انقل بياناتك، وحوّل السياسات إلى workflows — من مكان واحد." : "Ask, verify payroll, simulate WhatsApp HR, migrate data and turn policy into workflow — from one place."}</p></div>
-        <div className="stats"><div><b>{confidence.score}/100</b><span>Payroll confidence</span></div><div><b>{brief.length}</b><span>Priority actions</span></div><div><b>{pendingLeave}</b><span>Leave approvals</span></div></div>
+        <div className="stats"><div><b dir="ltr"><Num value={confidence.score} />/100</b><span>Payroll confidence</span></div><div><b><Num value={brief.length} /></b><span>Priority actions</span></div><div><b><Num value={pendingLeave} /></b><span>Leave approvals</span></div></div>
       </section>
       <div className="tabs" style={{ margin: "16px 0" }}>
         {[["copilot", "✦ Copilot"], ["brief", "☀ Morning Brief"], ["confidence", "💳 Payroll Confidence"], ["whatsapp", "💬 WhatsApp Simulator"], ["migration", "⇪ Migration Autopilot"], ["policy", "⚙ Policy-to-Workflow"], ["mobile", "📱 Employee Mobile"], ["compliance", "🧭 Compliance"], ["pulse", "💬 Pulse"], ["vault", "🗄️ Vault"]].map(([id, label]) =>
@@ -529,18 +555,27 @@ export default function Home() {
       <section className="hero">
         <div><h2>{lang === "ar" ? `أهلاً بك في ${tenant.name}` : `Good morning, ${role}`}</h2>
           <p>{pendingLeave} leave request(s) awaiting approval · {db.candidates.filter((c) => c.stage === "Interview").length} candidates in interview · {db.tickets.filter((x) => x.status !== "Resolved").length} open helpdesk tickets.</p></div>
-        <div className="stats"><div><b>{db.employees.length}</b><span>Employees</span></div><div><b>{db.departments.length}</b><span>Departments</span></div><div><b>{money(payrollTotal)}</b><span>Monthly net payroll</span></div></div>
+        <div className="stats"><div><b><Num value={db.employees.length} /></b><span>Employees</span></div><div><b><Num value={db.departments.length} /></b><span>Departments</span></div><div><b><Num value={payrollTotal} format={USD} /></b><span>Monthly net payroll</span></div></div>
       </section>
       <div className="grid g4">
-        {[["👥", "Headcount", db.employees.length, "+8% this quarter", true], ["🕘", "Present today", `${present}/${db.attendance.length}`, "94% attendance", true], ["🎯", "Open roles", db.jobs.filter((j) => j.status === "Open").length, `${db.candidates.length} active candidates`, true], ["🌴", "Pending leave", pendingLeave, "Needs approval", pendingLeave === 0]].map(([ic, l, v, d, up]: any) => (
-          <div className="card kpi" key={l}><div><div className="l">{l}</div><div className="v">{v}</div><span className={up ? "up" : "down"}>{d}</span></div><div className="ic">{ic}</div></div>
+        {[
+          { ic: "👥", l: "Headcount", v: <Num value={db.employees.length} />, d: "+8% this quarter", up: true },
+          { ic: "🕘", l: "Present today", v: <><Num value={present} />/<Num value={db.attendance.length} /></>, d: "94% attendance", up: true },
+          { ic: "🎯", l: "Open roles", v: <Num value={db.jobs.filter((j) => j.status === "Open").length} />, d: `${db.candidates.length} active candidates`, up: true },
+          { ic: "🌴", l: "Pending leave", v: <Num value={pendingLeave} />, d: "Needs approval", up: pendingLeave === 0 },
+        ].map(({ ic, l, v, d, up }, i) => (
+          <motion.div className="card kpi" key={l}
+            initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.42, delay: i * 0.07, ease: EASE_OUT }}>
+            <div><div className="l">{l}</div><div className="v">{v}</div><span className={up ? "up" : "down"}>{d}</span></div><div className="ic">{ic}</div>
+          </motion.div>
         ))}
       </div>
       <div className="grid g2">
         <MorningBriefCard compact />
-        <div className="card confidencecta">
+        <div className="card confidencecta beam">
           <div className="sectionhead"><div><h3>✦ Command Center</h3><span className="hint">Copilot · WhatsApp simulator · Migration · Policy workflows</span></div><span className="pill blue">New</span></div>
-          <div className="score">{confidence.score}<small>/100 payroll confidence</small></div>
+          <div className="score"><span dir="ltr"><Num value={confidence.score} /><small>/100 payroll confidence</small></span></div>
           <p className="hint">{confidence.issues.length} pre-run issue(s) found before payroll lock. Ask in Arabic or English, or open the full center.</p>
           <div className="chips"><button onClick={() => { go("command"); setTab("copilot"); }}>رصيد إجازتي كام؟</button><button onClick={() => { go("command"); setTab("confidence"); }}>Review payroll risks</button><button onClick={() => { go("command"); setTab("whatsapp"); }}>Try WhatsApp HR</button><button onClick={() => go("mobile")}>📱 Employee Mobile</button><button onClick={() => go("compliance")}>🧭 Compliance</button><button onClick={() => go("pulse")}>💬 Pulse</button></div>
         </div>
@@ -590,25 +625,38 @@ export default function Home() {
   const stages = ["Applied", "Screening", "Interview", "Offer", "Hired", "Rejected"];
   const Recruitment = () => {
     const cur = tab || "pipeline";
-    const move = (c: Row, dir: number) => {
-      const next = stages[Math.min(stages.length - 2, Math.max(0, stages.indexOf(c.stage) + dir))];
+    /* Single stage-change path for drag & drop (dnd kit) and the ← / → buttons:
+       persists via mutate() → localStorage (clearcrew-v2) + audit log. */
+    const moveToStage = (c: Row, next: string) => {
+      if (next === c.stage) return;
       mutate((d) => { d.candidates = d.candidates.map((x) => x.id === c.id ? { ...x, stage: next } : x); return d; }, `${c.name} moved to ${next}`);
       if (next === "Offer") notify("Candidate reached Offer stage", `${c.name} · ${c.job}`);
     };
+    const move = (c: Row, dir: number) =>
+      moveToStage(c, stages[Math.min(stages.length - 2, Math.max(0, stages.indexOf(c.stage) + dir))]);
+    const reorder = (activeId: string, overId: string) => mutate((d) => {
+      const from = d.candidates.findIndex((x) => x.id === activeId);
+      const to = d.candidates.findIndex((x) => x.id === overId);
+      if (from < 0 || to < 0) return d;
+      const [item] = d.candidates.splice(from, 1);
+      d.candidates.splice(to, 0, item);
+      return d;
+    }, "Candidate order updated");
     return <div>
       <Toolbar coll={cur === "jobs" ? "jobs" : "candidates"} label={cur === "jobs" ? "Add job" : "Add candidate"}
         extra={<Tabs items={[["pipeline", "Pipeline"], ["jobs", "Jobs"]]} />} />
-      {cur === "pipeline" ? <div className="kanban">{stages.map((s) => <div className="kcol" key={s}>
-        <h4>{s}<span className="pill">{db.candidates.filter((c) => c.stage === s).length}</span></h4>
-        {filtered(db.candidates.filter((c) => c.stage === s)).map((c) => <div className="kcard" key={c.id}>
-          <Person name={c.name} sub={c.job} /><p>{c.source} · {c.email}</p>
-          <div className="bar"><i style={{ width: c.score + "%" }} /></div>
-          <div className="row"><span className="pill gold">Score {c.score}</span><span>
-            <button className="btn sm" onClick={() => move(c, -1)}>←</button>{" "}
-            <button className="btn sm" onClick={() => move(c, 1)}>→</button>{" "}
-            <button className="btn sm" onClick={() => setModal({ coll: "candidates", row: c })}>Edit</button></span></div>
-        </div>)}
-      </div>)}</div>
+      {cur === "pipeline" ? <>
+        <p className="hint" style={{ margin: "-6px 0 12px" }}>Drag cards between stages (or focus the ⠿ handle and use Space + arrow keys) — changes save instantly. The ← / → buttons work too.</p>
+        <CandidateKanban
+          stages={stages}
+          candidates={filtered(db.candidates)}
+          counts={Object.fromEntries(stages.map((s) => [s, db.candidates.filter((c) => c.stage === s).length]))}
+          onMove={moveToStage}
+          onReorder={reorder}
+          onStep={move}
+          onEdit={(c) => setModal({ coll: "candidates", row: c })}
+        />
+      </>
       : <Table coll="jobs" rows={db.jobs} cols={[["title", "Job"], ["dept", "Department"], ["location", "Location"], ["type", "Type"], ["applicants", "Applicants"], ["status", "Status"]]} />}
     </div>;
   };
@@ -642,7 +690,7 @@ export default function Home() {
       <Toolbar extra={<Tabs items={[["today", "Today"], ["smart", "Smart Attendance"], ["swaps", "Shift Swap Marketplace"], ["shifts", "Shifts"], ["timesheets", "Timesheets"]]} />} />
       {cur === "today" && <>
         <div className="grid g4" style={{ marginBottom: 16 }}>
-          {[["Present", present], ["Late", db.attendance.filter((a) => a.status === "Late").length], ["Working now", db.attendance.filter((a) => !a.checkOut).length], ["Avg hours", (db.attendance.reduce((s, a) => s + attendanceHours(a.checkIn, a.checkOut), 0) / Math.max(1, db.attendance.filter((a) => a.checkOut).length)).toFixed(1)]].map(([l, v]) => <div className="card" key={l}><div className="hint">{l}</div><div style={{ fontSize: 27, fontWeight: 850 }}>{v}</div></div>)}
+          {([["Present", present], ["Late", db.attendance.filter((a) => a.status === "Late").length], ["Working now", db.attendance.filter((a) => !a.checkOut).length], ["Avg hours", db.attendance.reduce((s, a) => s + attendanceHours(a.checkIn, a.checkOut), 0) / Math.max(1, db.attendance.filter((a) => a.checkOut).length), { minimumFractionDigits: 1, maximumFractionDigits: 1 }]] as any[]).map(([l, v, fmt]: any) => <div className="card" key={l}><div className="hint">{l}</div><div style={{ fontSize: 27, fontWeight: 850 }}><Num value={v} format={fmt} /></div></div>)}
         </div>
         <div className="toolbar"><button className="btn primary" onClick={clock}>🕘 Clock out (demo: Sara Nabil)</button><span className="sp" /><button className="btn" onClick={() => exportCsv("attendance", db.attendance)}>⬇ Export CSV</button></div>
         <Table coll="attendance" rows={db.attendance} cols={[["employee", "Employee", (r) => <Person name={r.employee} />], ["date", "Date"], ["checkIn", "Check-in"], ["checkOut", "Check-out", (r) => r.checkOut || "—"], ["id", "Hours", (r) => attendanceHours(r.checkIn, r.checkOut) || "—"], ["shift", "Shift"], ["status", "Status"]]} />
@@ -664,7 +712,7 @@ export default function Home() {
     <Toolbar coll="leave" label="Request leave" />
     <div className="grid g4" style={{ marginBottom: 16 }}>
       {db.employees.slice(2, 6).map((e) => <div className="card" key={e.id}><Person name={e.name} sub={e.dept} />
-        <div style={{ fontSize: 26, fontWeight: 850, marginTop: 10 }}>{e.leaveBalance} <span style={{ fontSize: 13, color: "var(--muted)" }}>days left</span></div>
+        <div style={{ fontSize: 26, fontWeight: 850, marginTop: 10 }}><Num value={e.leaveBalance} /> <span style={{ fontSize: 13, color: "var(--muted)" }}>days left</span></div>
         <div className="bar"><i style={{ width: Math.min(100, e.leaveBalance / 21 * 100) + "%" }} /></div></div>)}
     </div>
     <Table coll="leave" rows={db.leave} cols={[["employee", "Employee", (r) => <Person name={r.employee} />], ["type", "Type"], ["start", "From"], ["end", "To"], ["days", "Working days"], ["reason", "Reason"], ["status", "Status"]]}
@@ -808,6 +856,7 @@ export default function Home() {
   const navLabel = NAV.find((n) => n[0] === view)?.[2] || "Dashboard";
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="shell" dir={lang === "ar" ? "rtl" : "ltr"}>
       <aside className="sidebar">
         <div className="brand" dir="ltr"><div className="logo" aria-hidden="true">C</div><div><b>ClearCrew</b><span>Clear people. Clear pay.</span></div></div>
@@ -817,7 +866,8 @@ export default function Home() {
           </select></div>
         <nav className="nav">{NAV.filter(([v]) => can(v)).map(([v, ic, label]) => (
           <button key={v} className={view === v ? "on" : ""} aria-current={view === v ? "page" : undefined} onClick={() => go(v)}>
-            <span className="ic">{ic}</span>{t(label)}
+            {view === v && <motion.span layoutId="nav-active" className="navactive" transition={{ duration: 0.32, ease: EASE_IN_OUT }} />}
+            <span className="ic">{ic}</span><span>{t(label)}</span>
             {v === "leave" && pendingLeave > 0 && <span className="bdg">{pendingLeave}</span>}
             {v === "audit" && unread > 0 && <span className="bdg">{unread}</span>}
           </button>))}
@@ -836,13 +886,34 @@ export default function Home() {
           <span className="avatar">{initials(role)}</span>
           <button className="btn signout" onClick={() => setRole(null)}>Sign out</button>
         </header>
-        <main className="content"><Current /></main>
+        <main className="content">
+          {/* View transition (Motion). Current() is invoked, not mounted as a
+              component: views are plain render functions with no hooks, and
+              invoking them lets React reconcile the subtree in place instead
+              of remounting it on every state change (which would replay
+              entrance animations and drop input focus). */}
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div key={view} className="viewwrap"
+              initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.28, ease: EASE_OUT }}>
+              {Current()}
+            </motion.div>
+          </AnimatePresence>
+        </main>
       </div>
 
       <nav className="mobilenav" aria-label="Primary">{NAV.filter(([v]) => can(v)).map(([v, ic, label]) => (
-        <button key={v} className={view === v ? "on" : ""} aria-current={view === v ? "page" : undefined} onClick={() => go(v)}><span className="ic" aria-hidden="true">{ic}</span>{t(label)}</button>))}
+        <button key={v} className={view === v ? "on" : ""} aria-current={view === v ? "page" : undefined} onClick={() => go(v)}>
+          {view === v && <motion.span layoutId="mobilenav-active" className="navactive" transition={{ duration: 0.32, ease: EASE_IN_OUT }} />}
+          <span className="ic" aria-hidden="true">{ic}</span><span>{t(label)}</span>
+        </button>))}
       </nav>
-      {modal && <div className="modalwrap" onClick={() => setModal(null)}><div className="modal" onClick={(e) => e.stopPropagation()}>
+      <AnimatePresence>
+      {modal && <motion.div className="modalwrap" onClick={() => setModal(null)}
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2, ease: EASE_OUT }}>
+        <motion.div className="modal" onClick={(e) => e.stopPropagation()}
+          initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.98 }}
+          transition={{ duration: 0.3, ease: EASE_OUT }}>
         <h2>{modal.row ? "Edit" : "Add"} {modal.coll.replace(/s$/, "")}</h2><div className="hint">Saved instantly to this tenant&apos;s demo data and written to the audit log.</div>
         <form onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); const values: Row = {};
           FIELDS[modal.coll].forEach(([k, , type]) => { values[k] = type === "number" ? +(f.get(k) || 0) : f.get(k); });
@@ -866,9 +937,15 @@ export default function Home() {
             <button className="btn primary">{modal.row ? "Save changes" : "Create"}</button>
           </div>
         </form>
-      </div></div>}
+      </motion.div></motion.div>}
+      </AnimatePresence>
 
-      {payslip && <div className="modalwrap" onClick={() => setPayslip(null)}><div className="modal" onClick={(e) => e.stopPropagation()}>
+      <AnimatePresence>
+      {payslip && <motion.div className="modalwrap" onClick={() => setPayslip(null)}
+        initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2, ease: EASE_OUT }}>
+        <motion.div className="modal" onClick={(e) => e.stopPropagation()}
+          initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.98 }}
+          transition={{ duration: 0.3, ease: EASE_OUT }}>
         <h2>Payslip — {payslip.period}</h2><div className="hint">{payslip.employee} · {payslip.dept} · {tenant.name}</div>
         <table><tbody>
           {[["Base salary", payslip.base], ["Allowances", payslip.allowances], ["Overtime", payslip.overtime], ["Bonus", payslip.bonus], ["Gross pay", payslip.gross], ["Income tax", -payslip.tax], ["Social insurance", -payslip.social], ["Other deductions", -payslip.other]].map(([l, v]: any) =>
@@ -879,8 +956,14 @@ export default function Home() {
           <button className="btn" onClick={() => window.print()}>Print</button>
           <button className="btn primary" onClick={() => setPayslip(null)}>Close</button>
         </div>
-      </div></div>}
-      {toast && <div className="toast">✓ {toast}</div>}
+      </motion.div></motion.div>}
+      </AnimatePresence>
+      <AnimatePresence>
+        {toast && <motion.div className="toast" role="status"
+          initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }}
+          transition={{ duration: 0.3, ease: EASE_OUT }}>✓ {toast}</motion.div>}
+      </AnimatePresence>
     </div>
+    </MotionConfig>
   );
 }
